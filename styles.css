@@ -2606,6 +2606,191 @@
 .tab-page.inner-circle-page .ic-filter-chips button { flex:0 0 auto; min-height:34px; padding:7px 14px; border:1px solid #5e2432; border-radius:999px; color:#d8c4c6; background:#180d12; font:700 .72rem/1 Arial,sans-serif; white-space:nowrap; cursor:pointer; }
 .tab-page.inner-circle-page .ic-filter-chips button.active { border-color:#ff3456; color:#fff; background:linear-gradient(105deg,#ff3e60,#c70d31); box-shadow:0 5px 17px #ed234640; }
 .tab-page.inner-circle-page .ic-content { padding-top:6px; }
+
+/* Kink Monthly: clearer membership hierarchy and spacious premium library. */
+.tab-page.inner-circle-page .ic-monthly-section {
+  max-width: 920px;
+  padding: 2px 2px 28px;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 0;
+  margin: 0 auto 22px;
+  padding: clamp(20px, 4vw, 32px);
+  overflow: hidden;
+  border: 1px solid #ff3558;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0, #ff345b35, transparent 42%),
+    radial-gradient(circle at 0 100%, #8e163526, transparent 44%),
+    linear-gradient(145deg, #310c19, #180b12 58%, #260812);
+  box-shadow: 0 18px 44px #0009, 0 0 32px #e5234b24, inset 0 1px #ffbac433;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card::after {
+  position: absolute;
+  z-index: -1;
+  right: -80px;
+  bottom: -100px;
+  width: 280px;
+  height: 220px;
+  border-radius: 50%;
+  background: #ff23482b;
+  filter: blur(36px);
+  content: "";
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 18px;
+  color: #ffb5c1;
+  font-size: .7rem;
+  letter-spacing: .16em;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-top > span:first-child {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #ff526d;
+  border-radius: 10px;
+  color: #fff;
+  background: #8f1230;
+  box-shadow: 0 0 16px #ff2f5359;
+  font-size: 1rem;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-top .ic-age-pill {
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid #ff6179;
+  border-radius: 999px;
+  color: #ffd5db;
+  background: #4a1020;
+  font-size: .66rem;
+  letter-spacing: .04em;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card .ic-kicker {
+  margin: 0 0 7px;
+  color: #ff8497;
+  font-size: .68rem;
+  letter-spacing: .18em;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card h2 {
+  margin: 0;
+  color: #fff0cf;
+  font: 700 clamp(1.8rem, 5vw, 2.55rem)/1.1 Georgia, serif;
+  letter-spacing: -.02em;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 13px 0 18px;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-price strong {
+  color: #ff5b72;
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-price span {
+  color: #d9b7bc;
+  font-size: .78rem;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 14px 0 0;
+  border-top: 1px solid #ff789126;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card li {
+  padding: 10px 10px 10px 27px;
+  border: 1px solid #ff78911f;
+  border-radius: 12px;
+  background: #250d17a8;
+  color: #f4dfe1;
+  font-size: .73rem;
+  line-height: 1.4;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card li::before {
+  margin-left: -17px;
+  margin-right: 7px;
+  color: #ff5b73;
+  content: "✓";
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card > .ic-primary {
+  min-height: 50px;
+  border: 1px solid #ff7789;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(105deg, #ff405a, #d20f32 58%, #8c0a22);
+  box-shadow: 0 10px 26px #ed1e4638, inset 0 1px #ffc2cb;
+  font-size: .9rem;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-membership-card > small {
+  margin-top: 11px;
+  color: #c6aeb3;
+  font-size: .64rem;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-panel {
+  margin: 0 0 26px;
+  padding: 18px;
+  border: 1px solid #632239;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1d0b14, #11090e);
+  box-shadow: 0 12px 28px #0005;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-panel .ic-vault-heading {
+  margin: 0 0 14px;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-panel .ic-vault-heading h3,
+.tab-page.inner-circle-page .ic-monthly-section > .ic-vault-heading h3 {
+  margin: 0;
+  color: #fff0f2;
+  font-size: clamp(1rem, 3vw, 1.25rem);
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-grid button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #6b263e;
+  border-radius: 10px;
+  color: #f7dfe2;
+  background: #24101a;
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-grid button:hover,
+.tab-page.inner-circle-page .ic-monthly-section .ic-niche-grid button:focus-visible {
+  border-color: #ff4b67;
+  background: #4b1326;
+  transform: translateY(-1px);
+}
+.tab-page.inner-circle-page .ic-monthly-section > .ic-vault-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 2px 14px;
+}
+.tab-page.inner-circle-page .ic-monthly-section > .ic-vault-heading > span {
+  color: #e17487;
+  font-size: .7rem;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .tab-page.inner-circle-page .ic-monthly-section .ic-membership-card ul { grid-template-columns: 1fr; }
+  .tab-page.inner-circle-page .ic-monthly-section .ic-niche-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tab-page.inner-circle-page .ic-monthly-section .ic-niche-panel { padding: 14px; }
+}
 .tab-page.inner-circle-page .ic-section-head { display:flex; align-items:end; justify-content:space-between; gap:10px; margin-bottom:10px; }
 .tab-page.inner-circle-page .ic-section-head h2 { margin:0; color:#fff; font:900 italic 1.05rem/1.1 Arial,sans-serif; text-transform:uppercase; }
 .tab-page.inner-circle-page .ic-section-head label { color:#d5bdbe; font-size:.68rem; }
