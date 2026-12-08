@@ -2791,6 +2791,42 @@
   .tab-page.inner-circle-page .ic-monthly-section .ic-niche-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tab-page.inner-circle-page .ic-monthly-section .ic-niche-panel { padding: 14px; }
 }
+
+/* Extra video ambience for both paid releases and the members vault. */
+.tab-page.inner-circle-page .ic-video-card,
+.tab-page.inner-circle-page .ic-vault-card {
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.tab-page.inner-circle-page .ic-video-card:hover,
+.tab-page.inner-circle-page .ic-vault-card:hover {
+  transform: translateY(-2px);
+  border-color: #b52a4b;
+  box-shadow: 0 14px 30px #0009, 0 0 18px #e82c4a22;
+}
+.tab-page.inner-circle-page .ic-vault-thumb::after {
+  z-index: 0;
+  background: repeating-linear-gradient(0deg, #fff0 0 3px, #ff6a8610 3px 4px);
+  content: "";
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.tab-page.inner-circle-page .ic-video-meta small {
+  display: block;
+  margin-top: 3px;
+  color: #d58996;
+  font-size: .66rem;
+  letter-spacing: .01em;
+}
+.tab-page.inner-circle-page .ic-vault-meta-copy small {
+  color: #db8795;
+}
+.tab-page.inner-circle-page .ic-vault-grid {
+  padding-bottom: 8px;
+}
+@media (max-width: 560px) {
+  .tab-page.inner-circle-page .ic-video-grid { gap: 14px 10px; }
+  .tab-page.inner-circle-page .ic-vault-grid { gap: 16px 10px; }
+}
 .tab-page.inner-circle-page .ic-section-head { display:flex; align-items:end; justify-content:space-between; gap:10px; margin-bottom:10px; }
 .tab-page.inner-circle-page .ic-section-head h2 { margin:0; color:#fff; font:900 italic 1.05rem/1.1 Arial,sans-serif; text-transform:uppercase; }
 .tab-page.inner-circle-page .ic-section-head label { color:#d5bdbe; font-size:.68rem; }
