@@ -1809,6 +1809,7 @@
         popularity:8 - ((index * 3 + creatorOffset) % 8),
       }));
     }
+    document.querySelectorAll('.nudes-collections').forEach(existingRail => existingRail.remove());
     const nudesCollectionRail = document.createElement('section');
     nudesCollectionRail.className = 'nudes-collections';
     nudesCollectionRail.setAttribute('aria-label','Nudes creator collections');
@@ -3615,6 +3616,8 @@
       if (!nudesStoryViewer.hidden) { nudesStoryViewer.hidden = true; clearTimeout(storyTimer); }
     });
 
+    // Keep one collections rail even when legacy guarded initializers run more than once.
+    document.querySelectorAll('.nudes-collections').forEach((rail, index) => { if (index > 0) rail.remove(); });
     }
         { // Isolate repeated legacy app segment.
     document.querySelectorAll('[data-profile-form]').forEach(form => {
@@ -6660,4 +6663,6 @@
       if (!nudesStoryViewer.hidden) { nudesStoryViewer.hidden = true; clearTimeout(storyTimer); }
     });
 
+    // Keep one collections rail even when legacy guarded initializers run more than once.
+    document.querySelectorAll('.nudes-collections').forEach((rail, index) => { if (index > 0) rail.remove(); });
     }
