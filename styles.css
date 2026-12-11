@@ -2607,6 +2607,93 @@
 .tab-page.inner-circle-page .ic-filter-chips button.active { border-color:#ff3456; color:#fff; background:linear-gradient(105deg,#ff3e60,#c70d31); box-shadow:0 5px 17px #ed234640; }
 .tab-page.inner-circle-page .ic-content { padding-top:6px; }
 
+/* Crave is a dedicated search surface: one prominent field and its matching video catalog. */
+.explore-page[data-page="search"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: clamp(22px, 5vw, 54px) clamp(14px, 3vw, 30px) 100px;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 0, #68152836, transparent 42%), #080709;
+}
+.explore-page[data-page="search"] .live-showcase,
+.explore-page[data-page="search"] .explore-topics,
+.explore-page[data-page="search"] .genre-section,
+.explore-page[data-page="search"] .featured-videos-panel { display: none !important; }
+.explore-page[data-page="search"] .crave-discovery {
+  order: 0;
+  width: min(100%, 900px);
+  margin: clamp(24px, 8vh, 82px) auto 12px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.explore-page[data-page="search"] .explore-search {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.explore-page[data-page="search"] .explore-search > label {
+  grid-column: 1 / -1;
+  color: #fff;
+  font-size: clamp(1.25rem, 3.8vw, 2rem);
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+.explore-page[data-page="search"] .search-wrap {
+  grid-column: 1;
+  min-width: 0;
+  min-height: 58px;
+  padding: 0 18px;
+  border: 1px solid #a02a43;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #1c1016, #120c11);
+  box-shadow: 0 0 0 4px #e9274510, 0 12px 32px #0008, inset 0 1px #ffffff0a;
+}
+.explore-page[data-page="search"] .search-wrap > span { color: #ff4562; font-size: 1.7rem; }
+.explore-page[data-page="search"] .search-box {
+  min-height: 56px;
+  color: #fff;
+  font-size: 1rem;
+}
+.explore-page[data-page="search"] .search-box::placeholder { color: #a9969c; }
+.explore-page[data-page="search"] .crave-surprise { grid-column: 2; grid-row: 2; }
+.explore-page[data-page="search"] .crave-search-hint {
+  max-width: 680px;
+  margin: 12px 0 0;
+  color: #a9999e;
+  font-size: .84rem;
+  line-height: 1.6;
+}
+.explore-page[data-page="search"] .results-heading {
+  order: 1;
+  width: min(100%, 1040px);
+  margin: 8px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid #ffffff15;
+}
+.explore-page[data-page="search"] .search-results { order: 2; width: min(100%, 1040px); margin: 0 auto; }
+.explore-page[data-page="search"] .catalog-note { display: none; }
+@media (max-width: 560px) {
+  .explore-page[data-page="search"] { gap: 12px; padding-top: 16px; }
+  .explore-page[data-page="search"] .crave-discovery { margin: 30px auto 6px; }
+  .explore-page[data-page="search"] .explore-search { grid-template-columns: minmax(0,1fr); }
+  .explore-page[data-page="search"] .crave-surprise { grid-column: 1; grid-row: auto; justify-self: start; }
+  .explore-page[data-page="search"] .search-wrap { min-height: 52px; }
+  .explore-page[data-page="search"] .search-box { min-height: 50px; font-size: .88rem; }
+}
+
 /* Kink Monthly: clearer membership hierarchy and spacious premium library. */
 .tab-page.inner-circle-page .ic-monthly-section {
   max-width: 920px;
