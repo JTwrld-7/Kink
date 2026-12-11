@@ -367,6 +367,7 @@
     document.querySelectorAll('.nav-item').forEach(button => {
       button.addEventListener('click', () => {
         const tab = button.dataset.tab;
+        document.body.classList.toggle('creator-studio-active', tab === 'upload');
         document.querySelector('.wrap').hidden = tab !== 'home';
         homeSearchButton.hidden = tab !== 'home';
         if (tab !== 'home') {

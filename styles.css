@@ -2110,6 +2110,22 @@
   .explore-page[data-page="search"] .crave-related-search-items button { transition:none; }
 }
 
+/* Keep the creator workspace and its visible bottom bar on a true black base. */
+body.creator-studio-active .creator-studio {
+  background:#000;
+}
+body.creator-studio-active .studio-header {
+  border-color:#32141b;
+  background:linear-gradient(115deg,#080708,#030303 68%,#100609);
+  box-shadow:0 14px 36px #0008;
+}
+body.creator-studio-active .bottom-nav {
+  border-top-color:#251116;
+  background:#000;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
 /* Final Crave search polish: one clean input surface, an aligned surprise action, and live suggestions. */
 .explore-page[data-page="search"] .crave-discovery {
   width:min(100%,900px);
