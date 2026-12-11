@@ -2685,13 +2685,47 @@
 }
 .explore-page[data-page="search"] .search-results { order: 2; width: min(100%, 1040px); margin: 0 auto; }
 .explore-page[data-page="search"] .catalog-note { display: none; }
+.explore-page[data-page="search"] .explore-search { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+.explore-page[data-page="search"] .search-wrap { grid-column:1; grid-row:2; }
+.explore-page[data-page="search"] .crave-surprise {
+  grid-column:2;
+  grid-row:2;
+  display:inline-flex;
+  min-width:132px;
+  min-height:58px;
+  align-self:stretch;
+  justify-content:center;
+  border:1px solid #ff5b74;
+  border-radius:16px;
+  color:#fff;
+  background:linear-gradient(135deg,#ee2849,#8f0c27);
+  box-shadow:0 8px 24px #dc173b3b,inset 0 1px #ffb4c0;
+}
+.explore-page[data-page="search"] .crave-surprise img { width:24px; height:24px; object-fit:contain; }
+.explore-page[data-page="search"] .search-results {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  gap:16px;
+  padding-bottom:22px;
+}
+.crave-result-card { min-width:0; padding:0; overflow:hidden; border:1px solid #3e2630; border-radius:15px; color:#f8eef1; background:#110d11; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+.crave-result-card:hover,.crave-result-card:focus-visible { transform:translateY(-3px); border-color:#b02d48; box-shadow:0 12px 28px #0009,0 0 18px #ef28451c; outline:none; }
+.crave-result-art { position:relative; display:block; aspect-ratio:4/3; overflow:hidden; background:radial-gradient(ellipse at 70% 25%,#85233e,#26101b 48%,#0d0a0e); background-position:center; background-size:cover; }
+.crave-result-art::after { position:absolute; inset:35% 0 0; background:linear-gradient(transparent,#080609d9); content:""; }
+.crave-result-type { position:absolute; z-index:2; top:10px; left:10px; padding:5px 8px; border:1px solid #ff72814a; border-radius:999px; color:#fff0f2; background:#160c12db; font-size:.62rem; font-weight:800; letter-spacing:.04em; }
+.crave-result-mark { position:absolute; z-index:2; right:9px; bottom:9px; padding:4px 7px; border-radius:6px; color:white; background:#090609c9; font-size:.65rem; }
+.crave-result-copy { display:grid; gap:5px; padding:12px 13px 14px; }
+.crave-result-copy strong { overflow:hidden; font-size:.88rem; text-overflow:ellipsis; white-space:nowrap; }
+.crave-result-copy small { overflow:hidden; color:#b8a5ab; font-size:.69rem; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width: 560px) {
   .explore-page[data-page="search"] { gap: 12px; padding-top: 16px; }
   .explore-page[data-page="search"] .crave-discovery { margin: 30px auto 6px; }
-  .explore-page[data-page="search"] .explore-search { grid-template-columns: minmax(0,1fr); }
-  .explore-page[data-page="search"] .crave-surprise { grid-column: 1; grid-row: auto; justify-self: start; }
-  .explore-page[data-page="search"] .search-wrap { min-height: 52px; }
+  .explore-page[data-page="search"] .explore-search { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .explore-page[data-page="search"] .crave-surprise { grid-column:2; grid-row:2; min-width:46px; width:46px; min-height:52px; padding:6px; gap:0; font-size:0; }
+  .explore-page[data-page="search"] .crave-surprise img { width:26px; height:26px; }
+  .explore-page[data-page="search"] .search-wrap { grid-column:1; grid-row:2; min-height:52px; padding:0 12px; }
   .explore-page[data-page="search"] .search-box { min-height: 50px; font-size: .88rem; }
+  .explore-page[data-page="search"] .search-results { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 }
 
 /* Kink Monthly: clearer membership hierarchy and spacious premium library. */

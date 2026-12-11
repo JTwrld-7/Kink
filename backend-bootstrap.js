@@ -21,7 +21,7 @@
   }
 
   async function loadScripts() {
-    for (const source of ['backend-client.js', 'app.js', 'inner-circle.js']) {
+    for (const source of ['backend-client.js', 'app.js', 'inner-circle.js', 'crave-search.js']) {
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = `./${source}`;
