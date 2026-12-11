@@ -1935,6 +1935,37 @@
 .tab-page.inner-circle-page .ic-checkout-dialog>img { padding:7px; }
 .tab-page.inner-circle-page .ic-mood-dial img { padding:16px; }
 
+/* Crave's field uses one crisp, weighted search glyph with no nested chrome. */
+.explore-page[data-page="search"] .search-wrap > .search-icon {
+  position:static;
+  inset:auto;
+  display:grid;
+  flex:0 0 24px;
+  width:24px;
+  height:24px;
+  place-items:center;
+  transform:none;
+  pointer-events:none;
+  color:#ff526b;
+  font-size:0;
+  line-height:0;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+}
+.explore-page[data-page="search"] .search-wrap > .search-icon svg {
+  display:block;
+  width:24px;
+  height:24px;
+  overflow:visible;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.35;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+}
+
 /* Crave: one clear search field, with the surprise action beside it. */
 .explore-page[data-page="search"] .crave-discovery {
   width:min(100%,900px);
