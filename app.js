@@ -168,7 +168,7 @@
       likeButton.dataset.liked = String(initiallyLiked);
       likeButton.classList.toggle('is-liked', initiallyLiked);
       likeButton.classList.toggle('is-kissed', initiallyLiked);
-      likeButton.querySelector('img').src = initiallyLiked ? './kiss-icon-transparent.png' : './like-icon-kiss-only.png';
+      likeButton.querySelector('img').src = './logo-icon-complete.png';
       likeCount.textContent = formatActionCount(engagement.likes + (initiallyLiked ? 1 : 0));
       likeButton.querySelector('small').textContent = initiallyLiked ? 'Liked' : 'Like';
       likeButton.addEventListener('click', () => {
@@ -179,7 +179,7 @@
         writeStore('afterdark.likes', Array.from(likedVideos));
         likeButton.classList.toggle('is-liked', !liked);
         likeButton.classList.toggle('is-kissed', !liked);
-        likeButton.querySelector('img').src = liked ? './like-icon-kiss-only.png' : './kiss-icon-transparent.png';
+        likeButton.querySelector('img').src = './logo-icon-complete.png';
         likeButton.querySelector('small').textContent = liked ? 'Like' : 'Liked';
         likeButton.setAttribute('aria-label', liked ? 'Like this preview' : 'Unlike this preview');
       });
@@ -259,7 +259,7 @@
       const kissFeedback = document.createElement('div');
       kissFeedback.className = 'kiss-feedback';
       kissFeedback.setAttribute('aria-hidden', 'true');
-      kissFeedback.innerHTML = '<img class="kiss-one" src="./kiss-overlay.png" alt=""><img class="kiss-two" src="./kiss-icon-transparent.png" alt="">';
+      kissFeedback.innerHTML = '<img class="kiss-one" src="./logo-icon-complete.png" alt=""><img class="kiss-two" src="./logo-icon-complete.png" alt="">';
       item.append(kissFeedback);
       let previousTap = null;
       let kissHideTimer;
