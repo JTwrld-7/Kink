@@ -6,12 +6,14 @@
     'afterdark.saved', 'afterdark.likes', 'afterdark.followedChannels',
     'afterdark.followedLiveRooms', 'afterdark.creatorStudio',
     'afterdark.nudesFollowing', 'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators',
-    'afterdark.nudesStoryAudience', 'afterdark.previewQuality', 'afterdark.previewSpeed'
+    'afterdark.nudesStoryAudience', 'afterdark.previewQuality', 'afterdark.previewSpeed',
+    'afterdark.innerCircleSaved', 'afterdark.innerCircleLikes', 'afterdark.innerCircleFollowing'
   ]);
   const arrayKeys = new Set([
     'afterdark.saved', 'afterdark.likes', 'afterdark.followedChannels',
     'afterdark.followedLiveRooms', 'afterdark.nudesFollowing',
-    'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators'
+    'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators',
+    'afterdark.innerCircleSaved', 'afterdark.innerCircleLikes', 'afterdark.innerCircleFollowing'
   ]);
   let available = Boolean(boot.available);
   let user = boot.user || null;
@@ -310,6 +312,7 @@
   window.KinkBackend = {
     get available() { return available; },
     get user() { return user; },
+    request,
     persist: persistState,
     appReady() { updateAccountStatus(); }
   };

@@ -7,6 +7,21 @@ const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const { DatabaseSync } = require('node:sqlite');
 
+// Load local-only configuration without adding a runtime dependency. Production
+// deployments should set these values in the hosting provider's secret store.
+function loadLocalEnv() {
+  const filename = path.join(__dirname, '.env');
+  if (!fs.existsSync(filename)) return;
+  for (const line of fs.readFileSync(filename, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!match || Object.hasOwn(process.env, match[1])) continue;
+    let value = match[2];
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+    process.env[match[1]] = value.replace(/\\n/g, '\n');
+  }
+}
+loadLocalEnv();
+
 const scrypt = promisify(crypto.scrypt);
 const ROOT = __dirname;
 const configuredDb = process.env.KINK_DB_PATH || path.join(ROOT, 'data', 'kink.sqlite');
@@ -16,9 +31,15 @@ const PORT = Number(process.env.PORT || 4173);
 const COOKIE_SECURE = process.env.KINK_COOKIE_SECURE === '1';
 const COOKIE_NAME = COOKIE_SECURE ? '__Host-kink_session' : 'kink_session';
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 256 * 1024;
 const SCRYPT_OPTIONS = { N: 1 << 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
 const DUMMY_SALT = '7a2b9d41fd387ab6d6031f8899a42d74';
+const ADMIN_COOKIE_NAME = COOKIE_SECURE ? '__Host-kink_admin' : 'kink_admin';
+const ADMIN_SESSION_SECONDS = 60 * 60 * 8;
+const CONTENT_SECTIONS = new Set(['home', 'crave', 'new_photos', 'inner_circle']);
+const CONTENT_STATUSES = new Set(['draft', 'published']);
+const CONTENT_URL_FIELDS = new Set(['video_url', 'thumbnail_url']);
+const adminSessions = new Map();
 const CONTENT_TYPES = {
   '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8',
   '.ico': 'image/x-icon', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg',
@@ -29,7 +50,8 @@ const ALLOWED_STATE_KEYS = new Set([
   'afterdark.saved', 'afterdark.likes', 'afterdark.followedChannels',
   'afterdark.followedLiveRooms', 'afterdark.creatorStudio',
   'afterdark.nudesFollowing', 'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators',
-  'afterdark.nudesStoryAudience', 'afterdark.previewQuality', 'afterdark.previewSpeed'
+  'afterdark.nudesStoryAudience', 'afterdark.previewQuality', 'afterdark.previewSpeed',
+  'afterdark.innerCircleSaved', 'afterdark.innerCircleLikes', 'afterdark.innerCircleFollowing'
 ]);
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT must be between 1 and 65535.');
@@ -130,6 +152,239 @@ async function readJson(req) {
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
   catch { throw new HttpError(400, 'Request body must be valid JSON.'); }
+}
+
+function supabaseConfig() {
+  const base = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const secretKey = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '');
+  if (!base || !secretKey) throw new HttpError(503, 'Supabase is not configured. Add the server-side keys and restart the app.');
+  let parsed;
+  try { parsed = new URL(base); } catch { throw new HttpError(503, 'SUPABASE_URL is not a valid URL.'); }
+  if (!['https:', 'http:'].includes(parsed.protocol) || (parsed.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+    throw new HttpError(503, 'SUPABASE_URL must use HTTPS.');
+  }
+  return { base, secretKey };
+}
+
+async function supabaseRequest(table, query = '', { method = 'GET', body, prefer = '' } = {}) {
+  const { base, secretKey } = supabaseConfig();
+  let response;
+  try {
+    response = await fetch(`${base}/rest/v1/${table}${query}`, {
+      method,
+      headers: {
+        apikey: secretKey,
+        // New Supabase secret keys are opaque API keys, not JWTs. Older
+        // service_role keys remain supported and still require Bearer auth.
+        ...(!secretKey.startsWith('sb_secret_') ? { Authorization: `Bearer ${secretKey}` } : {}),
+        'Content-Type': 'application/json',
+        ...(prefer ? { Prefer: prefer } : {})
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+  } catch {
+    throw new HttpError(502, 'Supabase could not be reached. Check the project URL and network connection.');
+  }
+  const text = await response.text();
+  let result = null;
+  try { result = text ? JSON.parse(text) : null; } catch { /* Supabase may return an empty body. */ }
+  if (!response.ok) {
+    console.error(`Supabase ${method} ${table} failed (${response.status}):`, result?.message || text.slice(0, 300));
+    throw new HttpError(502, 'Supabase rejected the request. Check that the SQL schema has been applied.');
+  }
+  return result;
+}
+
+async function supabaseList(table, params, maxRows = 10000) {
+  const pageSize = 500;
+  const rows = [];
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const page = new URLSearchParams(params);
+    const limit = Math.min(pageSize, maxRows - offset);
+    page.set('limit', String(limit));
+    page.set('offset', String(offset));
+    const batch = await supabaseRequest(table, `?${page}`) || [];
+    rows.push(...batch);
+    if (batch.length < limit) break;
+  }
+  return rows;
+}
+
+function parseContentUrl(value, field, optional = false) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text && optional) return null;
+  if (!text || text.length > 2048) throw new HttpError(400, `${field} is required and must be a valid HTTPS link.`);
+  let parsed;
+  try { parsed = new URL(text); } catch { throw new HttpError(400, `${field} must be a valid HTTPS link.`); }
+  if (parsed.protocol !== 'https:') throw new HttpError(400, `${field} must use HTTPS.`);
+  return parsed.href;
+}
+
+function normalizeContent(body) {
+  const section = String(body.section || '');
+  if (!CONTENT_SECTIONS.has(section)) throw new HttpError(400, 'Choose a valid section.');
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  const category = typeof body.category === 'string' ? body.category.trim() : '';
+  if (!title || title.length > 140) throw new HttpError(400, 'Title is required and must be 140 characters or fewer.');
+  if (description.length > 4000) throw new HttpError(400, 'Description must be 4,000 characters or fewer.');
+  if (!category || category.length > 100) throw new HttpError(400, 'Category is required and must be 100 characters or fewer.');
+  const rawTags = Array.isArray(body.tags) ? body.tags : String(body.tags || '').split(',');
+  const tags = [...new Set(rawTags.map(tag => String(tag).trim()).filter(Boolean))].slice(0, 30);
+  if (tags.some(tag => tag.length > 50)) throw new HttpError(400, 'Each tag must be 50 characters or fewer.');
+  const status = String(body.status || 'draft');
+  if (!CONTENT_STATUSES.has(status)) throw new HttpError(400, 'Choose Draft or Published.');
+
+  let videoUrl = null;
+  let thumbnailUrl = null;
+  let photoUrls = [];
+  let accessLevel = null;
+  if (section === 'new_photos') {
+    const rawPhotos = Array.isArray(body.photo_urls) ? body.photo_urls : [];
+    photoUrls = [...new Set(rawPhotos.map(value => parseContentUrl(value, 'Photo URL')).filter(Boolean))];
+    if (!photoUrls.length) throw new HttpError(400, 'Add at least one photo URL or upload a photo.');
+    if (photoUrls.length > 30) throw new HttpError(400, 'Add no more than 30 photos to one post.');
+  } else {
+    videoUrl = parseContentUrl(body.video_url, 'Video URL');
+    thumbnailUrl = parseContentUrl(body.thumbnail_url, 'Thumbnail URL', true);
+  }
+  if (section === 'inner_circle') accessLevel = 'monthly_subscription';
+  return {
+    title, description, video_url: videoUrl, thumbnail_url: thumbnailUrl,
+    photo_urls: photoUrls, category, tags, section, access_level: accessLevel, status
+  };
+}
+
+function cookieValue(req, name) {
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const [key, ...value] = part.trim().split('=');
+    if (key === name) return value.join('=');
+  }
+  return '';
+}
+
+function adminPasswordConfigured() { return String(process.env.KINK_ADMIN_PASSWORD || '').length >= 16; }
+function requireAdmin(req) {
+  if (!adminPasswordConfigured()) throw new HttpError(503, 'Admin login is not configured. Set KINK_ADMIN_PASSWORD on the server.');
+  const token = cookieValue(req, ADMIN_COOKIE_NAME);
+  const key = token && crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = key && adminSessions.get(key);
+  if (!expiresAt || expiresAt <= Date.now()) {
+    if (key) adminSessions.delete(key);
+    throw new HttpError(401, 'Sign in to the admin dashboard.');
+  }
+  return true;
+}
+
+function setAdminCookie(res, token, clear = false) {
+  const values = [`${ADMIN_COOKIE_NAME}=${clear ? '' : token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${clear ? 0 : ADMIN_SESSION_SECONDS}`];
+  if (COOKIE_SECURE) values.push('Secure');
+  res.setHeader('Set-Cookie', values.join('; '));
+}
+
+function safePublicItem(row, isMember) {
+  const item = {
+    id: row.id, title: row.title, description: row.description,
+    thumbnail_url: row.thumbnail_url, photo_urls: row.photo_urls || [],
+    category: row.category, tags: row.tags || [], section: row.section,
+    access_level: row.access_level, status: row.status, created_at: row.created_at,
+    is_locked: row.section === 'inner_circle' && !isMember
+  };
+  if (row.section !== 'inner_circle' || isMember) item.video_url = row.video_url;
+  if (row.section === 'inner_circle' && !isMember) item.photo_urls = [];
+  return item;
+}
+
+async function servePublicContent(req, res, requestUrl) {
+  const section = requestUrl.searchParams.get('section') || '';
+  if (!CONTENT_SECTIONS.has(section)) throw new HttpError(400, 'Choose a valid content section.');
+  const params = new URLSearchParams({
+    select: 'id,title,description,video_url,thumbnail_url,photo_urls,category,tags,section,access_level,status,created_at',
+    section: `eq.${section}`,
+    status: 'eq.published',
+    order: 'created_at.desc',
+    limit: '200'
+  });
+  const rows = await supabaseList('content', params, 10000);
+  let isMember = false;
+  if (section === 'inner_circle') {
+    const account = currentUser(req);
+    if (account) {
+      const subscriptions = await supabaseRequest('inner_circle_subscriptions', `?account_id=eq.${encodeURIComponent(account.id)}&status=eq.active&select=current_period_end&limit=1`) || [];
+      isMember = subscriptions.some(item => item.current_period_end && Date.parse(item.current_period_end) > Date.now());
+    }
+  }
+  json(res, 200, { content: rows.map(row => safePublicItem(row, isMember)), isMember });
+}
+
+async function handleAdminApi(req, res, pathname) {
+  if (pathname === '/api/v1/admin/session' && req.method === 'GET') {
+    let authenticated = false;
+    try { requireAdmin(req); authenticated = true; } catch (error) { if (error.status !== 401 && error.status !== 503) throw error; }
+    return json(res, 200, { configured: adminPasswordConfigured(), authenticated });
+  }
+  if (pathname === '/api/v1/admin/session' && req.method === 'POST') {
+    assertSameOrigin(req);
+    if (!adminPasswordConfigured()) throw new HttpError(503, 'Set KINK_ADMIN_PASSWORD in the server environment before signing in.');
+    if (!rateLimit(`admin-login:${remoteAddress(req)}`, 8, 15 * 60 * 1000)) throw new HttpError(429, 'Too many login attempts. Wait 15 minutes and try again.');
+    const body = await readJson(req);
+    const provided = Buffer.from(String(body.password || ''));
+    const expected = Buffer.from(process.env.KINK_ADMIN_PASSWORD);
+    if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) throw new HttpError(401, 'The admin password is incorrect.');
+    const token = crypto.randomBytes(32).toString('base64url');
+    adminSessions.set(crypto.createHash('sha256').update(token).digest('hex'), Date.now() + ADMIN_SESSION_SECONDS * 1000);
+    rateBuckets.delete(`admin-login:${remoteAddress(req)}`);
+    setAdminCookie(res, token);
+    return json(res, 200, { authenticated: true });
+  }
+  if (pathname === '/api/v1/admin/session' && req.method === 'DELETE') {
+    assertSameOrigin(req);
+    const token = cookieValue(req, ADMIN_COOKIE_NAME);
+    if (token) adminSessions.delete(crypto.createHash('sha256').update(token).digest('hex'));
+    setAdminCookie(res, '', true);
+    return json(res, 200, { authenticated: false });
+  }
+
+  requireAdmin(req);
+  if (pathname === '/api/v1/admin/content' && req.method === 'GET') {
+    const params = new URLSearchParams({ select: '*', order: 'created_at.desc', limit: '500' });
+    const rows = await supabaseList('content', params, 10000);
+    return json(res, 200, { content: rows });
+  }
+  if (pathname === '/api/v1/admin/content' && req.method === 'POST') {
+    assertSameOrigin(req);
+    const row = normalizeContent(await readJson(req));
+    const created = await supabaseRequest('content', '?select=*', { method: 'POST', body: row, prefer: 'return=representation' });
+    return json(res, 201, { content: Array.isArray(created) ? created[0] : created });
+  }
+  const contentMatch = pathname.match(/^\/api\/v1\/admin\/content\/([0-9a-f-]{36})$/i);
+  if (contentMatch && req.method === 'PATCH') {
+    assertSameOrigin(req);
+    const row = normalizeContent(await readJson(req));
+    const updated = await supabaseRequest('content', `?id=eq.${encodeURIComponent(contentMatch[1])}&select=*`, { method: 'PATCH', body: row, prefer: 'return=representation' });
+    if (!Array.isArray(updated) || !updated.length) throw new HttpError(404, 'This content item no longer exists.');
+    return json(res, 200, { content: updated[0] });
+  }
+  if (contentMatch && req.method === 'DELETE') {
+    assertSameOrigin(req);
+    await supabaseRequest('content', `?id=eq.${encodeURIComponent(contentMatch[1])}`, { method: 'DELETE', prefer: 'return=minimal' });
+    return json(res, 200, { deleted: true });
+  }
+  if (pathname === '/api/v1/admin/cloudinary-signature' && req.method === 'POST') {
+    assertSameOrigin(req);
+    const cloudName = String(process.env.CLOUDINARY_CLOUD_NAME || '');
+    const apiKey = String(process.env.CLOUDINARY_API_KEY || '');
+    const apiSecret = String(process.env.CLOUDINARY_API_SECRET || '');
+    if (!cloudName || !apiKey || !apiSecret) throw new HttpError(503, 'Cloudinary upload is not configured on the server.');
+    const body = await readJson(req);
+    const resourceType = body.resourceType === 'video' ? 'video' : body.resourceType === 'image' ? 'image' : '';
+    if (!resourceType) throw new HttpError(400, 'Choose a video or image upload.');
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = 'kink/admin';
+    const signature = crypto.createHash('sha1').update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`).digest('hex');
+    return json(res, 200, { cloudName, apiKey, resourceType, timestamp, folder, signature });
+  }
+  throw new HttpError(404, 'Admin API route not found.');
 }
 
 function assertSameOrigin(req) {
@@ -292,12 +547,42 @@ async function addComment(req, res, videoId) {
   json(res, 201, { comment });
 }
 
+async function beginInnerCircleCheckout(req, res) {
+  assertSameOrigin(req);
+  const account = requireUser(req);
+  if (!rateLimit(`inner-circle-checkout:${account.id}`, 20, 60 * 1000)) {
+    throw new HttpError(429, 'Please wait before trying checkout again.');
+  }
+  const body = await readJson(req);
+  const kind = body.kind;
+  const product = body.product;
+  const knownReleases = new Set([
+    'Velvet After Hours', 'The Private Edit', 'Studio Opal: Uncut',
+    'Red Room Confessions', 'Late Night Cut', 'After Dark: Uncut'
+  ]);
+  if (kind === 'video' && (typeof product !== 'string' || !knownReleases.has(product))) {
+    throw new HttpError(400, 'Choose a valid Inner Circle release.');
+  }
+  if (kind === 'monthly' && product !== 'kink-monthly') {
+    throw new HttpError(400, 'Choose a valid KINK Monthly plan.');
+  }
+  if (!['video', 'monthly'].includes(kind)) throw new HttpError(400, 'Choose a valid checkout type.');
+
+  // A browser click must never grant an entitlement. Enable billing only after
+  // an adult-content-supported processor and signed webhook flow are connected.
+  throw new HttpError(424, 'Secure payments are not connected yet. No payment was taken and the content remains locked.');
+}
+
 function apiPath(req) {
   try { return new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname; }
   catch { throw new HttpError(400, 'Invalid request path.'); }
 }
 async function handleApi(req, res) {
   const pathname = apiPath(req);
+  if (pathname.startsWith('/api/v1/admin/')) return handleAdminApi(req, res, pathname);
+  if (pathname === '/api/v1/content' && req.method === 'GET') {
+    return servePublicContent(req, res, new URL(req.url, `http://${req.headers.host || 'localhost'}`));
+  }
   if (pathname === '/api/v1/health' && req.method === 'GET') return json(res, 200, { ok: true, service: 'kink-api' });
   if (pathname === '/api/v1/auth/signup' && req.method === 'POST') return signup(req, res);
   if (pathname === '/api/v1/auth/login' && req.method === 'POST') return login(req, res);
@@ -318,6 +603,7 @@ async function handleApi(req, res) {
   const commentPath = pathname.match(/^\/api\/v1\/videos\/([A-Za-z0-9_-]{1,80})\/comments$/);
   if (commentPath && req.method === 'GET') return json(res, 200, { comments: commentsForVideo(commentPath[1]) });
   if (commentPath && req.method === 'POST') return addComment(req, res, commentPath[1]);
+  if (pathname === '/api/v1/inner-circle/checkout' && req.method === 'POST') return beginInnerCircleCheckout(req, res);
   throw new HttpError(404, 'API route not found.');
 }
 

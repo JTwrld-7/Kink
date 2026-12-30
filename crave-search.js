@@ -28,6 +28,7 @@
       if (!found.has(element)) found.set(element, { element, kind });
     });
     add('.feed-item', 'Video');
+    add('[data-cms-searchable]', 'Video');
     add('.nudes-discover-card', 'Picture');
     add('.ic-video-card', 'Pay per video');
     add('.ic-vault-card', 'Kink Monthly');
@@ -154,7 +155,7 @@
       card.setAttribute('aria-label', `${kind}: ${titleOf(element)}`);
       const art = document.createElement('span');
       art.className = 'crave-result-art';
-      const sourceArt = element.querySelector('.feed-scene, .discover-art, .ic-video-art, .ic-vault-thumb, .live-portrait');
+      const sourceArt = element.querySelector('.feed-scene, .discover-art, .ic-video-art, .ic-vault-thumb, .live-portrait, .cms-content-art');
       if (sourceArt) {
         const style = getComputedStyle(sourceArt);
         art.style.backgroundImage = style.backgroundImage;

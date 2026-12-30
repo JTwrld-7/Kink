@@ -1,15 +1,16 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "framework": null,
   "builds": [
-    {
-      "src": "**/*",
-      "use": "@vercel/static"
-    }
+    { "src": "api/**/*.js", "use": "@vercel/node", "config": { "maxDuration": 30 } },
+    { "src": "**/*", "use": "@vercel/static" }
   ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "/$1"
-    }
+  "rewrites": [
+    { "source": "/api/v1/content", "destination": "/api/v1/content.js" },
+    { "source": "/api/v1/admin/session", "destination": "/api/v1/admin/session.js" },
+    { "source": "/api/v1/admin/content", "destination": "/api/v1/admin/content.js" },
+    { "source": "/api/v1/admin/content/:id", "destination": "/api/v1/admin/content/:id.js" },
+    { "source": "/api/v1/admin/cloudinary-signature", "destination": "/api/v1/admin/cloudinary-signature.js" }
   ]
 }

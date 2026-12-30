@@ -1324,8 +1324,7 @@
       choice.click();
     });
 
-    // Nudes stories and camera. Captures stay in memory in this browser demo;
-    // actual sharing requires an authenticated, moderated publishing service.
+    // Nudes stories are private to this browser and expire after 24 hours.
     const nudesCameraModal = document.getElementById('nudes-camera-modal');
     const nudesCameraVideo = document.getElementById('nudes-camera-video');
     const nudesCameraCapture = document.getElementById('nudes-camera-capture');
@@ -1341,9 +1340,11 @@
     let nudesFacingMode = 'user';
     let capturedSnap = '';
     let ownStorySnaps = [];
+    let ownStoriesReady = Promise.resolve([]);
     let activeStorySnaps = [];
     let activeStoryIndex = 0;
     let storyTimer;
+    let storyExpiryTimer;
     const followedStoryHandles = new Set(readStore('afterdark.nudesFollowing', []));
     const sampleStories = {
       mira: { name:'Mira Sol', handle:'@mira.sol', copy:'A little glimpse into a slower evening.', background:'radial-gradient(ellipse at 55% 35%,#a76578,#432638 61%,#17151b)' },
@@ -1408,7 +1409,8 @@
       stopNudesCamera();
       nudesCameraStatus.textContent = 'Preview your snap before adding it to your story.';
     }
-    document.getElementById('nudes-own-story').addEventListener('click', () => {
+    document.getElementById('nudes-own-story').addEventListener('click', async () => {
+      await ownStoriesReady;
       if (ownStorySnaps.length) openNudesStory(ownStorySnaps, 0);
       else openNudesCamera();
     });
@@ -1449,21 +1451,69 @@
       nudesCameraCapture.hidden = true;
       startNudesCamera();
     });
-    document.getElementById('nudes-review-post').addEventListener('click', () => {
-      if (!capturedSnap) return;
-      ownStorySnaps.push({ image:capturedSnap, copy:document.getElementById('nudes-snap-caption').value.trim(), time:'Just now', own:true });
-      updateOwnStoryCard();
-      closeNudesCamera();
-      showToast('Added to My Story on this device.');
+    document.getElementById('nudes-review-post').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      if (!capturedSnap || button.dataset.storyPosting === 'true') return;
+      button.dataset.storyPosting = 'true';
+      button.disabled = true;
+      try {
+        const createdAt = Date.now();
+        const id = button.dataset.storyPostId || (crypto.randomUUID ? crypto.randomUUID() : `story-${createdAt}-${Math.random().toString(36).slice(2)}`);
+        button.dataset.storyPostId = id;
+        await window.NudesStoryStorage.save({
+          id,
+          image: capturedSnap,
+          copy: document.getElementById('nudes-snap-caption').value.trim(),
+          createdAt
+        });
+        ownStorySnaps = await window.NudesStoryStorage.list();
+        updateOwnStoryCard();
+        closeNudesCamera();
+        showToast('Added to My Story. It expires automatically after 24 hours.');
+      } catch (error) {
+        showToast(error.message || 'This story could not be saved. Try again.');
+      } finally {
+        delete button.dataset.storyPosting;
+        delete button.dataset.storyPostId;
+        button.disabled = false;
+      }
     });
     function updateOwnStoryCard() {
       const art = document.querySelector('#nudes-own-story .nudes-story-art');
-      if (!ownStorySnaps.length) return;
-      art.style.backgroundImage = `url("${ownStorySnaps[ownStorySnaps.length - 1].image}")`;
+      if (!ownStorySnaps.length) {
+        art.style.backgroundImage = '';
+        art.classList.remove('has-own-snap');
+        document.querySelector('#nudes-own-story .nudes-story-handle').textContent = 'Add a nude';
+        document.getElementById('nudes-own-story').setAttribute('aria-label', 'Add to your story');
+        return;
+      }
+      const latestStory = ownStorySnaps[ownStorySnaps.length - 1];
+      art.style.backgroundImage = `url("${latestStory.image}")`;
       art.classList.add('has-own-snap');
-      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = ownStorySnaps.length + (ownStorySnaps.length === 1 ? ' snap' : ' snaps');
+      const firstExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      const hoursLeft = Math.max(1, Math.ceil((firstExpiry - Date.now()) / 3600000));
+      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = `${ownStorySnaps.length} ${ownStorySnaps.length === 1 ? 'snap' : 'snaps'} · expires in ${hoursLeft}h`;
       document.getElementById('nudes-own-story').setAttribute('aria-label', 'View your ' + ownStorySnaps.length + ' story snaps');
+      scheduleOwnStoryExpiry();
     }
+    function scheduleOwnStoryExpiry() {
+      clearTimeout(storyExpiryTimer);
+      if (!ownStorySnaps.length) return;
+      const nextExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      storyExpiryTimer = setTimeout(async () => {
+        try { ownStorySnaps = await window.NudesStoryStorage.list(); }
+        catch (error) { console.warn('Expired stories could not be refreshed.', error); }
+        updateOwnStoryCard();
+      }, Math.max(0, nextExpiry - Date.now()) + 20);
+    }
+    ownStoriesReady = window.NudesStoryStorage.list().then(stories => {
+      ownStorySnaps = stories;
+      updateOwnStoryCard();
+      return stories;
+    }).catch(error => {
+      console.warn('Private stories could not be loaded.', error);
+      return [];
+    });
     function openNudesStory(snaps, index = 0) {
       activeStorySnaps = snaps;
       activeStoryIndex = Math.max(0, Math.min(index, snaps.length - 1));
@@ -1475,7 +1525,19 @@
       const snap = activeStorySnaps[activeStoryIndex];
       if (!snap) { nudesStoryViewer.hidden = true; return; }
       document.getElementById('nudes-viewer-name').textContent = snap.name || 'My Story';
-      document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      if (snap.own && Number(snap.expiresAt) <= Date.now()) {
+        void window.NudesStoryStorage.remove(snap.id);
+        ownStorySnaps = ownStorySnaps.filter(story => story.id !== snap.id);
+        updateOwnStoryCard();
+        moveNudesStory(1);
+        return;
+      }
+      if (snap.own && snap.createdAt) {
+        const hours = Math.max(0, Math.floor((Date.now() - Number(snap.createdAt)) / 3600000));
+        document.getElementById('nudes-viewer-time').textContent = hours < 1 ? 'Just now · expires in 24h' : `${hours}h ago · expires in ${Math.max(1, 24 - hours)}h`;
+      } else {
+        document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      }
       const followButton = document.getElementById('nudes-viewer-follow');
       followButton.hidden = !snap.handle;
       followButton.textContent = followedStoryHandles.has(snap.handle) ? 'Following' : 'Follow';
@@ -2912,8 +2974,7 @@
       choice.click();
     });
 
-    // Nudes stories and camera. Captures stay in memory in this browser demo;
-    // actual sharing requires an authenticated, moderated publishing service.
+    // Nudes stories are private to this browser and expire after 24 hours.
     const nudesCameraModal = document.getElementById('nudes-camera-modal');
     const nudesCameraVideo = document.getElementById('nudes-camera-video');
     const nudesCameraCapture = document.getElementById('nudes-camera-capture');
@@ -2929,9 +2990,11 @@
     let nudesFacingMode = 'user';
     let capturedSnap = '';
     let ownStorySnaps = [];
+    let ownStoriesReady = Promise.resolve([]);
     let activeStorySnaps = [];
     let activeStoryIndex = 0;
     let storyTimer;
+    let storyExpiryTimer;
     const followedStoryHandles = new Set(readStore('afterdark.nudesFollowing', []));
     const sampleStories = {
       mira: { name:'Mira Sol', handle:'@mira.sol', copy:'A little glimpse into a slower evening.', background:'radial-gradient(ellipse at 55% 35%,#a76578,#432638 61%,#17151b)' },
@@ -2996,7 +3059,8 @@
       stopNudesCamera();
       nudesCameraStatus.textContent = 'Preview your snap before adding it to your story.';
     }
-    document.getElementById('nudes-own-story').addEventListener('click', () => {
+    document.getElementById('nudes-own-story').addEventListener('click', async () => {
+      await ownStoriesReady;
       if (ownStorySnaps.length) openNudesStory(ownStorySnaps, 0);
       else openNudesCamera();
     });
@@ -3037,21 +3101,69 @@
       nudesCameraCapture.hidden = true;
       startNudesCamera();
     });
-    document.getElementById('nudes-review-post').addEventListener('click', () => {
-      if (!capturedSnap) return;
-      ownStorySnaps.push({ image:capturedSnap, copy:document.getElementById('nudes-snap-caption').value.trim(), time:'Just now', own:true });
-      updateOwnStoryCard();
-      closeNudesCamera();
-      showToast('Added to My Story on this device.');
+    document.getElementById('nudes-review-post').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      if (!capturedSnap || button.dataset.storyPosting === 'true') return;
+      button.dataset.storyPosting = 'true';
+      button.disabled = true;
+      try {
+        const createdAt = Date.now();
+        const id = button.dataset.storyPostId || (crypto.randomUUID ? crypto.randomUUID() : `story-${createdAt}-${Math.random().toString(36).slice(2)}`);
+        button.dataset.storyPostId = id;
+        await window.NudesStoryStorage.save({
+          id,
+          image: capturedSnap,
+          copy: document.getElementById('nudes-snap-caption').value.trim(),
+          createdAt
+        });
+        ownStorySnaps = await window.NudesStoryStorage.list();
+        updateOwnStoryCard();
+        closeNudesCamera();
+        showToast('Added to My Story. It expires automatically after 24 hours.');
+      } catch (error) {
+        showToast(error.message || 'This story could not be saved. Try again.');
+      } finally {
+        delete button.dataset.storyPosting;
+        delete button.dataset.storyPostId;
+        button.disabled = false;
+      }
     });
     function updateOwnStoryCard() {
       const art = document.querySelector('#nudes-own-story .nudes-story-art');
-      if (!ownStorySnaps.length) return;
-      art.style.backgroundImage = `url("${ownStorySnaps[ownStorySnaps.length - 1].image}")`;
+      if (!ownStorySnaps.length) {
+        art.style.backgroundImage = '';
+        art.classList.remove('has-own-snap');
+        document.querySelector('#nudes-own-story .nudes-story-handle').textContent = 'Add a nude';
+        document.getElementById('nudes-own-story').setAttribute('aria-label', 'Add to your story');
+        return;
+      }
+      const latestStory = ownStorySnaps[ownStorySnaps.length - 1];
+      art.style.backgroundImage = `url("${latestStory.image}")`;
       art.classList.add('has-own-snap');
-      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = ownStorySnaps.length + (ownStorySnaps.length === 1 ? ' snap' : ' snaps');
+      const firstExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      const hoursLeft = Math.max(1, Math.ceil((firstExpiry - Date.now()) / 3600000));
+      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = `${ownStorySnaps.length} ${ownStorySnaps.length === 1 ? 'snap' : 'snaps'} · expires in ${hoursLeft}h`;
       document.getElementById('nudes-own-story').setAttribute('aria-label', 'View your ' + ownStorySnaps.length + ' story snaps');
+      scheduleOwnStoryExpiry();
     }
+    function scheduleOwnStoryExpiry() {
+      clearTimeout(storyExpiryTimer);
+      if (!ownStorySnaps.length) return;
+      const nextExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      storyExpiryTimer = setTimeout(async () => {
+        try { ownStorySnaps = await window.NudesStoryStorage.list(); }
+        catch (error) { console.warn('Expired stories could not be refreshed.', error); }
+        updateOwnStoryCard();
+      }, Math.max(0, nextExpiry - Date.now()) + 20);
+    }
+    ownStoriesReady = window.NudesStoryStorage.list().then(stories => {
+      ownStorySnaps = stories;
+      updateOwnStoryCard();
+      return stories;
+    }).catch(error => {
+      console.warn('Private stories could not be loaded.', error);
+      return [];
+    });
     function openNudesStory(snaps, index = 0) {
       activeStorySnaps = snaps;
       activeStoryIndex = Math.max(0, Math.min(index, snaps.length - 1));
@@ -3063,7 +3175,19 @@
       const snap = activeStorySnaps[activeStoryIndex];
       if (!snap) { nudesStoryViewer.hidden = true; return; }
       document.getElementById('nudes-viewer-name').textContent = snap.name || 'My Story';
-      document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      if (snap.own && Number(snap.expiresAt) <= Date.now()) {
+        void window.NudesStoryStorage.remove(snap.id);
+        ownStorySnaps = ownStorySnaps.filter(story => story.id !== snap.id);
+        updateOwnStoryCard();
+        moveNudesStory(1);
+        return;
+      }
+      if (snap.own && snap.createdAt) {
+        const hours = Math.max(0, Math.floor((Date.now() - Number(snap.createdAt)) / 3600000));
+        document.getElementById('nudes-viewer-time').textContent = hours < 1 ? 'Just now · expires in 24h' : `${hours}h ago · expires in ${Math.max(1, 24 - hours)}h`;
+      } else {
+        document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      }
       const followButton = document.getElementById('nudes-viewer-follow');
       followButton.hidden = !snap.handle;
       followButton.textContent = followedStoryHandles.has(snap.handle) ? 'Following' : 'Follow';
@@ -4371,8 +4495,7 @@
       choice.click();
     });
 
-    // Nudes stories and camera. Captures stay in memory in this browser demo;
-    // actual sharing requires an authenticated, moderated publishing service.
+    // Nudes stories are private to this browser and expire after 24 hours.
     const nudesCameraModal = document.getElementById('nudes-camera-modal');
     const nudesCameraVideo = document.getElementById('nudes-camera-video');
     const nudesCameraCapture = document.getElementById('nudes-camera-capture');
@@ -4388,9 +4511,11 @@
     let nudesFacingMode = 'user';
     let capturedSnap = '';
     let ownStorySnaps = [];
+    let ownStoriesReady = Promise.resolve([]);
     let activeStorySnaps = [];
     let activeStoryIndex = 0;
     let storyTimer;
+    let storyExpiryTimer;
     const followedStoryHandles = new Set(readStore('afterdark.nudesFollowing', []));
     const sampleStories = {
       mira: { name:'Mira Sol', handle:'@mira.sol', copy:'A little glimpse into a slower evening.', background:'radial-gradient(ellipse at 55% 35%,#a76578,#432638 61%,#17151b)' },
@@ -4455,7 +4580,8 @@
       stopNudesCamera();
       nudesCameraStatus.textContent = 'Preview your snap before adding it to your story.';
     }
-    document.getElementById('nudes-own-story').addEventListener('click', () => {
+    document.getElementById('nudes-own-story').addEventListener('click', async () => {
+      await ownStoriesReady;
       if (ownStorySnaps.length) openNudesStory(ownStorySnaps, 0);
       else openNudesCamera();
     });
@@ -4496,21 +4622,69 @@
       nudesCameraCapture.hidden = true;
       startNudesCamera();
     });
-    document.getElementById('nudes-review-post').addEventListener('click', () => {
-      if (!capturedSnap) return;
-      ownStorySnaps.push({ image:capturedSnap, copy:document.getElementById('nudes-snap-caption').value.trim(), time:'Just now', own:true });
-      updateOwnStoryCard();
-      closeNudesCamera();
-      showToast('Added to My Story on this device.');
+    document.getElementById('nudes-review-post').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      if (!capturedSnap || button.dataset.storyPosting === 'true') return;
+      button.dataset.storyPosting = 'true';
+      button.disabled = true;
+      try {
+        const createdAt = Date.now();
+        const id = button.dataset.storyPostId || (crypto.randomUUID ? crypto.randomUUID() : `story-${createdAt}-${Math.random().toString(36).slice(2)}`);
+        button.dataset.storyPostId = id;
+        await window.NudesStoryStorage.save({
+          id,
+          image: capturedSnap,
+          copy: document.getElementById('nudes-snap-caption').value.trim(),
+          createdAt
+        });
+        ownStorySnaps = await window.NudesStoryStorage.list();
+        updateOwnStoryCard();
+        closeNudesCamera();
+        showToast('Added to My Story. It expires automatically after 24 hours.');
+      } catch (error) {
+        showToast(error.message || 'This story could not be saved. Try again.');
+      } finally {
+        delete button.dataset.storyPosting;
+        delete button.dataset.storyPostId;
+        button.disabled = false;
+      }
     });
     function updateOwnStoryCard() {
       const art = document.querySelector('#nudes-own-story .nudes-story-art');
-      if (!ownStorySnaps.length) return;
-      art.style.backgroundImage = `url("${ownStorySnaps[ownStorySnaps.length - 1].image}")`;
+      if (!ownStorySnaps.length) {
+        art.style.backgroundImage = '';
+        art.classList.remove('has-own-snap');
+        document.querySelector('#nudes-own-story .nudes-story-handle').textContent = 'Add a nude';
+        document.getElementById('nudes-own-story').setAttribute('aria-label', 'Add to your story');
+        return;
+      }
+      const latestStory = ownStorySnaps[ownStorySnaps.length - 1];
+      art.style.backgroundImage = `url("${latestStory.image}")`;
       art.classList.add('has-own-snap');
-      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = ownStorySnaps.length + (ownStorySnaps.length === 1 ? ' snap' : ' snaps');
+      const firstExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      const hoursLeft = Math.max(1, Math.ceil((firstExpiry - Date.now()) / 3600000));
+      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = `${ownStorySnaps.length} ${ownStorySnaps.length === 1 ? 'snap' : 'snaps'} · expires in ${hoursLeft}h`;
       document.getElementById('nudes-own-story').setAttribute('aria-label', 'View your ' + ownStorySnaps.length + ' story snaps');
+      scheduleOwnStoryExpiry();
     }
+    function scheduleOwnStoryExpiry() {
+      clearTimeout(storyExpiryTimer);
+      if (!ownStorySnaps.length) return;
+      const nextExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      storyExpiryTimer = setTimeout(async () => {
+        try { ownStorySnaps = await window.NudesStoryStorage.list(); }
+        catch (error) { console.warn('Expired stories could not be refreshed.', error); }
+        updateOwnStoryCard();
+      }, Math.max(0, nextExpiry - Date.now()) + 20);
+    }
+    ownStoriesReady = window.NudesStoryStorage.list().then(stories => {
+      ownStorySnaps = stories;
+      updateOwnStoryCard();
+      return stories;
+    }).catch(error => {
+      console.warn('Private stories could not be loaded.', error);
+      return [];
+    });
     function openNudesStory(snaps, index = 0) {
       activeStorySnaps = snaps;
       activeStoryIndex = Math.max(0, Math.min(index, snaps.length - 1));
@@ -4522,7 +4696,19 @@
       const snap = activeStorySnaps[activeStoryIndex];
       if (!snap) { nudesStoryViewer.hidden = true; return; }
       document.getElementById('nudes-viewer-name').textContent = snap.name || 'My Story';
-      document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      if (snap.own && Number(snap.expiresAt) <= Date.now()) {
+        void window.NudesStoryStorage.remove(snap.id);
+        ownStorySnaps = ownStorySnaps.filter(story => story.id !== snap.id);
+        updateOwnStoryCard();
+        moveNudesStory(1);
+        return;
+      }
+      if (snap.own && snap.createdAt) {
+        const hours = Math.max(0, Math.floor((Date.now() - Number(snap.createdAt)) / 3600000));
+        document.getElementById('nudes-viewer-time').textContent = hours < 1 ? 'Just now · expires in 24h' : `${hours}h ago · expires in ${Math.max(1, 24 - hours)}h`;
+      } else {
+        document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      }
       const followButton = document.getElementById('nudes-viewer-follow');
       followButton.hidden = !snap.handle;
       followButton.textContent = followedStoryHandles.has(snap.handle) ? 'Following' : 'Follow';
@@ -5959,8 +6145,7 @@
       choice.click();
     });
 
-    // Nudes stories and camera. Captures stay in memory in this browser demo;
-    // actual sharing requires an authenticated, moderated publishing service.
+    // Nudes stories are private to this browser and expire after 24 hours.
     const nudesCameraModal = document.getElementById('nudes-camera-modal');
     const nudesCameraVideo = document.getElementById('nudes-camera-video');
     const nudesCameraCapture = document.getElementById('nudes-camera-capture');
@@ -5976,9 +6161,11 @@
     let nudesFacingMode = 'user';
     let capturedSnap = '';
     let ownStorySnaps = [];
+    let ownStoriesReady = Promise.resolve([]);
     let activeStorySnaps = [];
     let activeStoryIndex = 0;
     let storyTimer;
+    let storyExpiryTimer;
     const followedStoryHandles = new Set(readStore('afterdark.nudesFollowing', []));
     const sampleStories = {
       mira: { name:'Mira Sol', handle:'@mira.sol', copy:'A little glimpse into a slower evening.', background:'radial-gradient(ellipse at 55% 35%,#a76578,#432638 61%,#17151b)' },
@@ -6043,7 +6230,8 @@
       stopNudesCamera();
       nudesCameraStatus.textContent = 'Preview your snap before adding it to your story.';
     }
-    document.getElementById('nudes-own-story').addEventListener('click', () => {
+    document.getElementById('nudes-own-story').addEventListener('click', async () => {
+      await ownStoriesReady;
       if (ownStorySnaps.length) openNudesStory(ownStorySnaps, 0);
       else openNudesCamera();
     });
@@ -6084,21 +6272,69 @@
       nudesCameraCapture.hidden = true;
       startNudesCamera();
     });
-    document.getElementById('nudes-review-post').addEventListener('click', () => {
-      if (!capturedSnap) return;
-      ownStorySnaps.push({ image:capturedSnap, copy:document.getElementById('nudes-snap-caption').value.trim(), time:'Just now', own:true });
-      updateOwnStoryCard();
-      closeNudesCamera();
-      showToast('Added to My Story on this device.');
+    document.getElementById('nudes-review-post').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      if (!capturedSnap || button.dataset.storyPosting === 'true') return;
+      button.dataset.storyPosting = 'true';
+      button.disabled = true;
+      try {
+        const createdAt = Date.now();
+        const id = button.dataset.storyPostId || (crypto.randomUUID ? crypto.randomUUID() : `story-${createdAt}-${Math.random().toString(36).slice(2)}`);
+        button.dataset.storyPostId = id;
+        await window.NudesStoryStorage.save({
+          id,
+          image: capturedSnap,
+          copy: document.getElementById('nudes-snap-caption').value.trim(),
+          createdAt
+        });
+        ownStorySnaps = await window.NudesStoryStorage.list();
+        updateOwnStoryCard();
+        closeNudesCamera();
+        showToast('Added to My Story. It expires automatically after 24 hours.');
+      } catch (error) {
+        showToast(error.message || 'This story could not be saved. Try again.');
+      } finally {
+        delete button.dataset.storyPosting;
+        delete button.dataset.storyPostId;
+        button.disabled = false;
+      }
     });
     function updateOwnStoryCard() {
       const art = document.querySelector('#nudes-own-story .nudes-story-art');
-      if (!ownStorySnaps.length) return;
-      art.style.backgroundImage = `url("${ownStorySnaps[ownStorySnaps.length - 1].image}")`;
+      if (!ownStorySnaps.length) {
+        art.style.backgroundImage = '';
+        art.classList.remove('has-own-snap');
+        document.querySelector('#nudes-own-story .nudes-story-handle').textContent = 'Add a nude';
+        document.getElementById('nudes-own-story').setAttribute('aria-label', 'Add to your story');
+        return;
+      }
+      const latestStory = ownStorySnaps[ownStorySnaps.length - 1];
+      art.style.backgroundImage = `url("${latestStory.image}")`;
       art.classList.add('has-own-snap');
-      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = ownStorySnaps.length + (ownStorySnaps.length === 1 ? ' snap' : ' snaps');
+      const firstExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      const hoursLeft = Math.max(1, Math.ceil((firstExpiry - Date.now()) / 3600000));
+      document.querySelector('#nudes-own-story .nudes-story-handle').textContent = `${ownStorySnaps.length} ${ownStorySnaps.length === 1 ? 'snap' : 'snaps'} · expires in ${hoursLeft}h`;
       document.getElementById('nudes-own-story').setAttribute('aria-label', 'View your ' + ownStorySnaps.length + ' story snaps');
+      scheduleOwnStoryExpiry();
     }
+    function scheduleOwnStoryExpiry() {
+      clearTimeout(storyExpiryTimer);
+      if (!ownStorySnaps.length) return;
+      const nextExpiry = Math.min(...ownStorySnaps.map(story => Number(story.expiresAt)));
+      storyExpiryTimer = setTimeout(async () => {
+        try { ownStorySnaps = await window.NudesStoryStorage.list(); }
+        catch (error) { console.warn('Expired stories could not be refreshed.', error); }
+        updateOwnStoryCard();
+      }, Math.max(0, nextExpiry - Date.now()) + 20);
+    }
+    ownStoriesReady = window.NudesStoryStorage.list().then(stories => {
+      ownStorySnaps = stories;
+      updateOwnStoryCard();
+      return stories;
+    }).catch(error => {
+      console.warn('Private stories could not be loaded.', error);
+      return [];
+    });
     function openNudesStory(snaps, index = 0) {
       activeStorySnaps = snaps;
       activeStoryIndex = Math.max(0, Math.min(index, snaps.length - 1));
@@ -6110,7 +6346,19 @@
       const snap = activeStorySnaps[activeStoryIndex];
       if (!snap) { nudesStoryViewer.hidden = true; return; }
       document.getElementById('nudes-viewer-name').textContent = snap.name || 'My Story';
-      document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      if (snap.own && Number(snap.expiresAt) <= Date.now()) {
+        void window.NudesStoryStorage.remove(snap.id);
+        ownStorySnaps = ownStorySnaps.filter(story => story.id !== snap.id);
+        updateOwnStoryCard();
+        moveNudesStory(1);
+        return;
+      }
+      if (snap.own && snap.createdAt) {
+        const hours = Math.max(0, Math.floor((Date.now() - Number(snap.createdAt)) / 3600000));
+        document.getElementById('nudes-viewer-time').textContent = hours < 1 ? 'Just now · expires in 24h' : `${hours}h ago · expires in ${Math.max(1, 24 - hours)}h`;
+      } else {
+        document.getElementById('nudes-viewer-time').textContent = snap.time || 'Today';
+      }
       const followButton = document.getElementById('nudes-viewer-follow');
       followButton.hidden = !snap.handle;
       followButton.textContent = followedStoryHandles.has(snap.handle) ? 'Following' : 'Follow';

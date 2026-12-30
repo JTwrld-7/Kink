@@ -23,6 +23,7 @@
 - Per-video comments drawer, laptop and phone layouts, touch-friendly scrolling, and reduced-motion support.
 
 The browser now has a local development API integration in `server.js`. Account signup/login/logout, secure cookie sessions, allow-listed preference sync, persistent likes/saves, and shared comments are available when the app is served with `npm start`. The browser still falls back to local-only behavior when opened directly from disk. Reports, creator uploads, live broadcasting, gifts, payments, moderation delivery, and age verification are not connected.
+Nudes story uploads now persist in browser IndexedDB and expire exactly 24 hours after posting. They remain private to that browser because the project has no reviewed media storage, age assurance, consent review, or moderation pipeline. Inner Circle checkout requests go through the signed-in backend and fail closed; no purchase or membership is granted while billing is unconfigured.
 The Profile saved-video list currently stores video entries in this browser. It cannot download video files for offline playback until real video sources and a secure delivery backend are connected.
 
 ## Required before a public launch

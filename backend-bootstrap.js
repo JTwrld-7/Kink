@@ -6,12 +6,14 @@
     'afterdark.saved', 'afterdark.likes', 'afterdark.followedChannels',
     'afterdark.followedLiveRooms', 'afterdark.creatorStudio',
     'afterdark.nudesFollowing', 'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators',
-    'afterdark.nudesStoryAudience', 'afterdark.previewQuality', 'afterdark.previewSpeed'
+    'afterdark.nudesStoryAudience', 'afterdark.previewQuality', 'afterdark.previewSpeed',
+    'afterdark.innerCircleSaved', 'afterdark.innerCircleLikes', 'afterdark.innerCircleFollowing'
   ]);
   const arrayKeys = new Set([
     'afterdark.saved', 'afterdark.likes', 'afterdark.followedChannels',
     'afterdark.followedLiveRooms', 'afterdark.nudesFollowing',
-    'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators'
+    'afterdark.nudesSavedPins', 'afterdark.nudesHiddenCreators',
+    'afterdark.innerCircleSaved', 'afterdark.innerCircleLikes', 'afterdark.innerCircleFollowing'
   ]);
 
   async function api(path, options = {}) {
@@ -21,7 +23,7 @@
   }
 
   async function loadScripts() {
-    for (const source of ['backend-client.js', 'app.js', 'inner-circle.js', 'crave-search.js']) {
+    for (const source of ['backend-client.js', 'nudes-story-storage.js', 'app.js', 'inner-circle.js', 'crave-search.js', 'site-content.js']) {
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = `./${source}`;

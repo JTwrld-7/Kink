@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090707">
+  <title>KINK Admin</title>
+  <link rel="icon" type="image/png" href="./logo-icon-complete.png">
+  <link rel="stylesheet" href="./admin.css">
+  <script src="./admin.js" defer></script>
+</head>
+
+<body>
+  <main class="admin-shell">
+    <section class="login-card" id="admin-login-panel" aria-labelledby="login-title">
+      <div class="login-story">
+        <img class="login-logo" src="./logo-lockup.png" alt="KINK lips logo and wordmark">
+        <p class="owner-kicker"><span aria-hidden="true"></span> KINK OWNERS CONSOLE</p>
+        <p></p>
+        <h2><i>Welcome</i><br><em> <i>Great minds</i></em></h2>
+      </div>
+
+      <div class="login-panel">
+        <p class="login-panel-kicker">ADMIN ACCESS</p>
+        <form id="admin-login-form">
+          <label for="admin-password">Password</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button primary" type="submit">Sign in</button>
+        </form>
+        <p class="form-status" id="login-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="dashboard" id="admin-dashboard" hidden>
+      <header class="topbar">
+        <a class="brand" href="./index.html" aria-label="KINK site home"><img src="./logo-icon-complete.png"
+            alt=""><span>KINK <b>ADMIN</b></span></a>
+        <div class="top-actions"><span class="secure-label">Private dashboard</span><button class="button ghost"
+            id="admin-logout" type="button">Sign out</button></div>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">CONTENT CONTROL</p>
+          <h1>Admin Dashboard</h1>
+          <p class="muted">Publish or manage content for each section of KINK.</p>
+        </div>
+        <button class="button primary" id="new-content" type="button">＋ New upload</button>
+      </section>
+
+      <section class="overview" aria-label="Content totals">
+        <article class="metric"><span>Home videos</span><strong id="count-home">0</strong></article>
+        <article class="metric"><span>Crave videos</span><strong id="count-crave">0</strong></article>
+        <article class="metric"><span>New photos</span><strong id="count-new_photos">0</strong></article>
+        <article class="metric"><span>Inner Circle</span><strong id="count-inner_circle">0</strong></article>
+      </section>
+
+      <nav class="section-tabs" role="tablist" aria-label="Choose upload section">
+        <button type="button" role="tab" aria-selected="true" class="active" data-section-tab="home">Home</button>
+        <button type="button" role="tab" aria-selected="false" data-section-tab="crave">Crave</button>
+        <button type="button" role="tab" aria-selected="false" data-section-tab="new_photos">Nudes Photos</button>
+        <button type="button" role="tab" aria-selected="false" data-section-tab="inner_circle">Inner Circle</button>
+      </nav>
+
+      <div class="workspace">
+        <section class="editor panel" aria-labelledby="editor-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow" id="section-kicker">HOME UPLOAD</p>
+              <h2 id="editor-title">Add a video</h2>
+            </div><span class="status-pill" id="edit-state">New item</span>
+          </div>
+          <form id="content-form">
+            <input type="hidden" id="content-id">
+            <input type="hidden" id="content-section" value="home">
+            <div class="field"><label for="content-title">Title</label><input id="content-title" maxlength="140"
+                required placeholder="Give this post a title"></div>
+            <div class="field"><label for="content-description">Description</label><textarea id="content-description"
+                maxlength="4000" rows="3" placeholder="Add a short description"></textarea></div>
+            <div class="field-row video-fields" id="video-fields">
+              <div class="field"><label for="video-url">Video URL</label><input id="video-url" type="url"
+                  placeholder="Cloudinary or Doodstream HTTPS link"></div>
+              <div class="field"><label for="video-file">Or upload video to Cloudinary</label><input id="video-file"
+                  type="file" accept="video/*"><small class="hint">Uploads go straight to Cloudinary; files are not
+                  stored in this project.</small></div>
+            </div>
+            <div class="field-row video-fields" id="thumbnail-fields">
+              <div class="field"><label for="thumbnail-url">Thumbnail URL</label><input id="thumbnail-url" type="url"
+                  placeholder="https://…"></div>
+              <div class="field"><label for="thumbnail-file">Or upload a thumbnail</label><input id="thumbnail-file"
+                  type="file" accept="image/*"></div>
+            </div>
+            <div class="field photo-fields" id="photo-url-field" hidden><label for="photo-urls">Photo URLs <span
+                  class="optional">one per line</span></label><textarea id="photo-urls" rows="4"
+                placeholder="https://…"></textarea></div>
+            <div class="field photo-fields" id="photo-file-field" hidden><label for="photo-files">Or upload photos to
+                Cloudinary</label><input id="photo-files" type="file" accept="image/*" multiple><small
+                class="hint">Select multiple photos. They upload directly to Cloudinary.</small></div>
+            <div class="field-row">
+              <div class="field"><label for="content-category">Category</label><input id="content-category"
+                  maxlength="100" required placeholder="e.g. New release"></div>
+              <div class="field"><label for="content-tags">Tags <span class="optional">comma
+                    separated</span></label><input id="content-tags" placeholder="creator, exclusive, new"></div>
+            </div>
+            <div class="field access-field" id="access-field" hidden><label for="access-level">Access
+                level</label><select id="access-level" disabled>
+                <option value="monthly_subscription">KINK Monthly subscription</option>
+              </select><small class="hint">The KINK API withholds this URL unless the signed-in account has an active
+                membership. A public media-host URL can still be shared outside KINK; use private or access-controlled
+                hosting for stronger protection.</small></div>
+            <label class="consent-check"><input id="rights-confirmed" type="checkbox" required><span>I confirm this
+                content features adults who consented to its publication, and I have the rights to distribute
+                it.</span></label>
+            <p class="form-status" id="editor-status" aria-live="polite"></p>
+            <div class="form-actions"><button class="button secondary" type="button" data-save-status="draft">Save
+                draft</button><button class="button primary" type="submit" data-save-status="published">Publish</button>
+            </div>
+            <button class="text-button cancel-edit" id="cancel-edit" type="button" hidden>Cancel edit</button>
+          </form>
+        </section>
+
+        <section class="content-manager panel" aria-labelledby="content-list-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">LIBRARY</p>
+              <h2 id="content-list-title">All content</h2>
+            </div><button class="button ghost refresh" id="refresh-content" type="button">Refresh</button>
+          </div>
+          <div class="filters">
+            <label class="search-field"><span class="visually-hidden">Search content</span><input id="content-search"
+                type="search" placeholder="Search titles and tags"></label>
+            <select id="filter-section" aria-label="Filter by section">
+              <option value="">All sections</option>
+              <option value="home">Home</option>
+              <option value="crave">Crave</option>
+              <option value="new_photos">Nudes Photos</option>
+              <option value="inner_circle">Inner Circle</option>
+            </select>
+            <select id="filter-category" aria-label="Filter by category">
+              <option value="">All categories</option>
+            </select>
+          </div>
+          <p class="list-status" id="list-status" aria-live="polite">Loading content…</p>
+          <div class="content-list" id="content-list"></div>
+          <p class="empty-state" id="content-empty" hidden>No content yet. Add your first upload using the form.</p>
+        </section>
+      </div>
+      <footer class="admin-footer">Sensitive video links are only delivered to verified subscribers by the KINK server.
+      </footer>
+    </section>
+  </main>
+  <div class="toast" id="admin-toast" role="status" aria-live="polite" hidden></div>
+</body>
+
+</html>
