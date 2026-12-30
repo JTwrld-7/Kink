@@ -262,7 +262,13 @@
       kissFeedback.innerHTML = '<img class="kiss-one" src="./logo-icon-complete.png" alt=""><img class="kiss-two" src="./logo-icon-complete.png" alt="">';
       item.append(kissFeedback);
       let previousTap = null;
+      let singleTapTimer;
       let kissHideTimer;
+      const playbackFeedback = document.createElement('div');
+      playbackFeedback.className = 'feed-playback-feedback';
+      playbackFeedback.setAttribute('aria-hidden', 'true');
+      item.append(playbackFeedback);
+      let playbackFeedbackTimer;
       const showKissFeedback = () => {
         clearTimeout(kissHideTimer);
         kissFeedback.classList.remove('is-kissing');
@@ -281,17 +287,49 @@
         likeButton.classList.add('is-kissed');
         showKissFeedback();
       };
+      const toggleFeedPlayback = () => {
+        const video = item.querySelector('video');
+        if (!video) return;
+        if (video.paused || video.ended) {
+          video.play().then(() => {
+            playbackFeedback.textContent = '▶';
+            item.classList.remove('is-paused');
+          }).catch(() => {
+            playbackFeedback.textContent = '▶';
+            item.classList.add('is-paused');
+          });
+        } else {
+          video.pause();
+          playbackFeedback.textContent = 'Ⅱ';
+          item.classList.add('is-paused');
+        }
+        playbackFeedback.classList.remove('is-visible');
+        void playbackFeedback.offsetWidth;
+        playbackFeedback.classList.add('is-visible');
+        clearTimeout(playbackFeedbackTimer);
+        playbackFeedbackTimer = setTimeout(() => playbackFeedback.classList.remove('is-visible'), 650);
+      };
       item.addEventListener('click', event => {
         if (event.target.closest('button, a, input, textarea, .comments-panel')) { previousTap = null; return; }
         const now = performance.now();
         const isDoubleTap = previousTap && now - previousTap.time <= 600 && Math.hypot(event.clientX - previousTap.x, event.clientY - previousTap.y) <= 110;
         if (isDoubleTap) {
+          clearTimeout(singleTapTimer);
           previousTap = null;
           event.preventDefault();
           registerKiss();
           return;
         }
+        if (previousTap) {
+          clearTimeout(singleTapTimer);
+          toggleFeedPlayback();
+        }
         previousTap = { time:now, x:event.clientX, y:event.clientY };
+        clearTimeout(singleTapTimer);
+        singleTapTimer = setTimeout(() => {
+          previousTap = null;
+          toggleFeedPlayback();
+        }, 620);
       });
     }
     let nextFeedIndex = document.querySelectorAll('.feed-item').length;
@@ -364,9 +402,37 @@
       });
     }
     // Bottom-menu navigation
+    const setSectionMediaState = tab => {
+      const isHome = tab === 'home';
+      document.querySelectorAll('video').forEach(video => {
+        if (!isHome) {
+          if (video.dataset.kinkHomeMuted === undefined) video.dataset.kinkHomeMuted = String(video.muted);
+          video.pause();
+          video.muted = true;
+          video.closest('.feed-item')?.classList.remove('is-paused');
+        } else if (video.closest('.feed')) {
+          video.muted = video.dataset.kinkHomeMuted === 'true';
+        } else {
+          video.pause();
+          video.muted = true;
+        }
+      });
+      document.querySelectorAll('iframe').forEach(frame => {
+        const frameSection = frame.closest('.tab-page')?.dataset.page || (frame.closest('.feed') ? 'home' : null);
+        if (!frameSection) return;
+        if (frameSection !== tab && frame.src && frame.src !== 'about:blank') {
+          frame.dataset.kinkParkedSrc = frame.src;
+          frame.src = 'about:blank';
+        } else if (frameSection === tab && frame.dataset.kinkParkedSrc) {
+          frame.src = frame.dataset.kinkParkedSrc;
+          delete frame.dataset.kinkParkedSrc;
+        }
+      });
+    };
     document.querySelectorAll('.nav-item').forEach(button => {
       button.addEventListener('click', () => {
         const tab = button.dataset.tab;
+        setSectionMediaState(tab);
         document.body.classList.toggle('creator-studio-active', tab === 'upload');
         document.querySelector('.wrap').hidden = tab !== 'home';
         homeSearchButton.hidden = tab !== 'home';
