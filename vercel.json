@@ -10,7 +10,7 @@
     { "source": "/api/v1/content", "destination": "/api/v1/content.js" },
     { "source": "/api/v1/admin/session", "destination": "/api/v1/admin/session.js" },
     { "source": "/api/v1/admin/content", "destination": "/api/v1/admin/content.js" },
-    { "source": "/api/v1/admin/content/:id", "destination": "/api/v1/admin/content/:id.js" },
+    { "source": "/api/v1/admin/content/:id", "destination": "/api/v1/admin/content.js?itemId=:id" },
     { "source": "/api/v1/admin/cloudinary-signature", "destination": "/api/v1/admin/cloudinary-signature.js" }
   ]
 }
