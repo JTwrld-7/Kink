@@ -347,8 +347,10 @@
         if (owner !== activeItem) {
           video.pause();
         } else if (owner.dataset.kinkUserPaused !== 'true' && video.paused) {
-          video.muted = true;
-          video.play().then(() => owner.classList.remove('is-paused')).catch(() => {});
+          video.play().then(() => owner.classList.remove('is-paused')).catch(() => {
+            video.muted = true;
+            video.play().then(() => owner.classList.remove('is-paused')).catch(() => {});
+          });
         }
       });
       const activeFeedPlay = activeItem?.querySelector('.cms-feed-play');

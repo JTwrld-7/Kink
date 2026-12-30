@@ -85,10 +85,7 @@
     if (hostname.includes('dood')) {
       const frame = element('iframe', className);
       const frameUrl = new URL(safeUrl);
-      if (autoplay) {
-        frameUrl.searchParams.set('autoplay', '1');
-        frameUrl.searchParams.set('mute', '1');
-      }
+      if (autoplay) frameUrl.searchParams.set('autoplay', '1');
       frame.src = frameUrl.href;
       frame.title = title;
       frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
@@ -101,7 +98,7 @@
     video.controls = true;
     video.playsInline = true;
     video.autoplay = autoplay;
-    video.muted = autoplay;
+    video.muted = false;
     video.preload = 'metadata';
     video.setAttribute('aria-label', title);
     const safePoster = safeHttps(poster);
@@ -149,7 +146,10 @@
       scene.removeAttribute('aria-hidden');
       scene.replaceChildren(player);
       play.remove();
-      if (player.tagName === 'VIDEO') player.play().catch(() => {});
+      if (player.tagName === 'VIDEO') player.play().catch(() => {
+        player.muted = true;
+        player.play().catch(() => {});
+      });
     }, { once: true });
     article.append(play);
     return article;
