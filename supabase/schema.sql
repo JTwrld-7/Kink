@@ -42,12 +42,25 @@ create table if not exists public.inner_circle_subscriptions (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.admin_passkeys (
+  credential_id text primary key,
+  public_key text not null,
+  counter bigint not null default 0,
+  transports text[] not null default '{}',
+  device_type text not null,
+  backed_up boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
 alter table public.content enable row level security;
 alter table public.inner_circle_subscriptions enable row level security;
+alter table public.admin_passkeys enable row level security;
 
 -- All reads and writes go through server.js. Do not add anon/authenticated
 -- policies here: Inner Circle media URLs must never be exposed by a public key.
 revoke all on table public.content from anon, authenticated;
 revoke all on table public.inner_circle_subscriptions from anon, authenticated;
+revoke all on table public.admin_passkeys from anon, authenticated;
 grant all on table public.content to service_role;
 grant all on table public.inner_circle_subscriptions to service_role;
+grant all on table public.admin_passkeys to service_role;

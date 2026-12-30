@@ -8,6 +8,7 @@
   <title>KINK Admin</title>
   <link rel="icon" type="image/png" href="./logo-icon-complete.png">
   <link rel="stylesheet" href="./admin.css">
+  <script src="./vendor/simplewebauthn-browser.14.2.0.js" defer></script>
   <script src="./admin.js" defer></script>
 </head>
 
@@ -25,8 +26,9 @@
         <p class="login-panel-kicker">ADMIN ACCESS</p>
         <form id="admin-login-form">
           <label for="admin-password">Password</label>
-          <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+          <input id="admin-password" name="password" type="text" autocomplete="current-password" required>
           <button class="button primary" type="submit">Sign in</button>
+          <button class="button ghost passkey-login" id="admin-passkey-login" type="button">Use fingerprint / passkey</button>
         </form>
         <p class="form-status" id="login-status" aria-live="polite"></p>
       </div>
@@ -36,7 +38,7 @@
       <header class="topbar">
         <a class="brand" href="./index.html" aria-label="KINK site home"><img class="brand-icon" src="./logo-icon-complete.png"
             alt=""><img class="brand-wordmark" src="./kink-wordmark.png" alt="KINK"></a>
-        <div class="top-actions"><button class="button ghost"
+        <div class="top-actions"><button class="button ghost" id="admin-passkey-setup" type="button">Set up fingerprint</button><button class="button ghost"
             id="admin-logout" type="button">Sign out</button></div>
       </header>
 

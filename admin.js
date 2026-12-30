@@ -6,6 +6,8 @@
   const dashboard = $('#admin-dashboard');
   const loginForm = $('#admin-login-form');
   const loginStatus = $('#login-status');
+  const passkeyLoginButton = $('#admin-passkey-login');
+  const passkeySetupButton = $('#admin-passkey-setup');
   const editorForm = $('#content-form');
   const editorStatus = $('#editor-status');
   const listStatus = $('#list-status');
@@ -292,13 +294,54 @@
     status(loginStatus, 'Signing in…');
     try {
       await api('/api/v1/admin/session', { method: 'POST', body: JSON.stringify({ password: $('#admin-password').value }) });
+      $('#admin-password').value = '';
       showDashboard();
       await loadRecords();
     } catch (error) { status(loginStatus, error.message, true); }
     finally { submit.disabled = false; }
   }
 
+  async function authenticateWithPasskey() {
+    if (!window.SimpleWebAuthnBrowser?.startAuthentication) {
+      status(loginStatus, 'Device passkey support did not load. Refresh and try again.', true);
+      return;
+    }
+    passkeyLoginButton.disabled = true;
+    status(loginStatus, 'Waiting for fingerprint / passkey…');
+    try {
+      const options = await api('/api/v1/admin/passkey/auth/options', { method: 'POST', body: '{}' });
+      const credential = await window.SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: options });
+      await api('/api/v1/admin/passkey/auth/verify', { method: 'POST', body: JSON.stringify(credential) });
+      showDashboard();
+      await loadRecords();
+    } catch (error) {
+      status(loginStatus, error.message || 'Fingerprint sign-in was canceled.', true);
+    } finally {
+      passkeyLoginButton.disabled = false;
+    }
+  }
+
+  async function registerAdminPasskey() {
+    if (!window.SimpleWebAuthnBrowser?.startRegistration) {
+      notify('Device passkey support did not load. Refresh and try again.');
+      return;
+    }
+    passkeySetupButton.disabled = true;
+    try {
+      const options = await api('/api/v1/admin/passkey/register/options', { method: 'POST', body: '{}' });
+      const credential = await window.SimpleWebAuthnBrowser.startRegistration({ optionsJSON: options });
+      await api('/api/v1/admin/passkey/register/verify', { method: 'POST', body: JSON.stringify(credential) });
+      notify('Fingerprint / passkey sign-in is ready on this device.');
+    } catch (error) {
+      notify(error.message || 'Could not set up a device passkey.');
+    } finally {
+      passkeySetupButton.disabled = false;
+    }
+  }
+
   loginForm.addEventListener('submit', event => { event.preventDefault(); void authenticate(); });
+  passkeyLoginButton.addEventListener('click', () => void authenticateWithPasskey());
+  passkeySetupButton.addEventListener('click', () => void registerAdminPasskey());
   $('#admin-logout').addEventListener('click', async () => {
     try { await api('/api/v1/admin/session', { method: 'DELETE' }); } catch { /* Clear local dashboard even if the session expired. */ }
     showLogin('You have signed out.');
