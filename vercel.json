@@ -7,6 +7,7 @@
     { "src": "**/*", "use": "@vercel/static" }
   ],
   "rewrites": [
+    { "source": "/api/v1/health", "destination": "/api/v1/health.js" },
     { "source": "/api/v1/content", "destination": "/api/v1/content.js" },
     { "source": "/api/v1/admin/session", "destination": "/api/v1/admin/session.js" },
     { "source": "/api/v1/admin/content", "destination": "/api/v1/admin/content.js" },

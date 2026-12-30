@@ -281,7 +281,11 @@ module.exports = async function handler(req, res) {
       return await contentApi(req, res, new URL(req.url, `https://${req.headers.host || 'localhost'}`));
     }
     if (pathname === '/api/v1/health' && req.method === 'GET') {
-      return send(res, 200, { ok: true, service: 'kink-api', configured: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY) });
+      return send(res, 200, {
+        ok: true,
+        service: 'kink-api',
+        configured: Boolean(process.env.SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY))
+      });
     }
     throw new HttpError(404, 'API route not found.');
   } catch (error) {
