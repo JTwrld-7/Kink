@@ -333,7 +333,28 @@
       });
     }
     let nextFeedIndex = document.querySelectorAll('.feed-item').length;
+    const feedVisibility = new Map();
+    const feedMediaObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      entries.forEach(entry => feedVisibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0));
+      const activeItem = Array.from(feedVisibility.entries())
+        .filter(([item, ratio]) => item.isConnected && ratio >= 0.55)
+        .sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+      document.querySelectorAll('.feed-item video').forEach(video => {
+        if (video.closest('.feed-item') !== activeItem) video.pause();
+      });
+      document.querySelectorAll('.feed-item iframe').forEach(frame => {
+        const owner = frame.closest('.feed-item');
+        if (owner !== activeItem && frame.src && frame.src !== 'about:blank') {
+          frame.dataset.kinkOffscreenSrc = frame.src;
+          frame.src = 'about:blank';
+        } else if (owner === activeItem && frame.dataset.kinkOffscreenSrc) {
+          frame.src = frame.dataset.kinkOffscreenSrc;
+          delete frame.dataset.kinkOffscreenSrc;
+        }
+      });
+    }, { root:document.querySelector('.feed'), threshold:[0, .55, .8] }) : null;
     document.querySelectorAll('.feed-item').forEach((item, index) => initializeFeedItem(item, index));
+    document.querySelectorAll('.feed-item').forEach(item => feedMediaObserver?.observe(item));
     const feedContainer = document.querySelector('.feed');
     const feedItemsObserver = new MutationObserver(records => {
       const additions = new Set();
@@ -347,6 +368,7 @@
         if (item.dataset.kinkEnhanced === 'true') return;
         const index = Number.isInteger(Number(item.dataset.feedIndex)) ? Number(item.dataset.feedIndex) : nextFeedIndex++;
         initializeFeedItem(item, index);
+        feedMediaObserver?.observe(item);
       });
     });
     feedItemsObserver.observe(feedContainer, { childList:true, subtree:true });
