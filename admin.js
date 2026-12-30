@@ -6,8 +6,6 @@
   const dashboard = $('#admin-dashboard');
   const loginForm = $('#admin-login-form');
   const loginStatus = $('#login-status');
-  const passkeyLoginButton = $('#admin-passkey-login');
-  const passkeySetupButton = $('#admin-passkey-setup');
   const editorForm = $('#content-form');
   const editorStatus = $('#editor-status');
   const listStatus = $('#list-status');
@@ -65,7 +63,8 @@
     const photos = section === 'new_photos';
     const inner = section === 'inner_circle';
     $('#section-kicker').textContent = `${SECTION_LABELS[section].toUpperCase()} UPLOAD`;
-    $('#editor-title').textContent = photos ? 'Add photos' : 'Add a video';
+    $('#editor-title').textContent = inner ? 'Add a KINK Monthly video' : photos ? 'Add photos' : `Add a ${SECTION_LABELS[section]} video`;
+    editorForm.querySelector('[data-save-status="published"]').textContent = `Publish to ${SECTION_LABELS[section]}`;
     $('#media-instruction').textContent = photos
       ? 'Select one or more photos. They upload directly to KINK.'
       : 'Choose a video file. It uploads directly to KINK.';
@@ -85,8 +84,29 @@
     if (inner) $('#access-level').value = 'monthly_subscription';
   }
 
+  function syncFilePicker(input) {
+    const label = input.closest('.upload-picker');
+    if (!label) return;
+    const title = label.querySelector('strong');
+    const hint = label.querySelector('small');
+    if (!label.dataset.defaultTitle) label.dataset.defaultTitle = title.textContent;
+    if (!label.dataset.defaultHint) label.dataset.defaultHint = hint.textContent;
+    const files = [...input.files];
+    if (!files.length) {
+      title.textContent = label.dataset.defaultTitle;
+      hint.textContent = label.dataset.defaultHint;
+      return;
+    }
+    const bytes = files.reduce((total, file) => total + file.size, 0);
+    const size = bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    title.textContent = files.length === 1 ? files[0].name : `${files.length} photos selected`;
+    hint.textContent = `${size} · ready to upload`;
+  }
+
   function resetEditor(section = activeSection) {
     editorForm.reset();
+    editorForm.querySelectorAll('input[type="file"]').forEach(syncFilePicker);
+    editorForm.querySelectorAll('details').forEach(details => { details.open = false; });
     $('#content-id').value = '';
     $('#content-section').value = section;
     $('#edit-state').textContent = 'New item';
@@ -301,47 +321,7 @@
     finally { submit.disabled = false; }
   }
 
-  async function authenticateWithPasskey() {
-    if (!window.SimpleWebAuthnBrowser?.startAuthentication) {
-      status(loginStatus, 'Device passkey support did not load. Refresh and try again.', true);
-      return;
-    }
-    passkeyLoginButton.disabled = true;
-    status(loginStatus, 'Waiting for fingerprint / passkey…');
-    try {
-      const options = await api('/api/v1/admin/passkey/auth/options', { method: 'POST', body: '{}' });
-      const credential = await window.SimpleWebAuthnBrowser.startAuthentication({ optionsJSON: options });
-      await api('/api/v1/admin/passkey/auth/verify', { method: 'POST', body: JSON.stringify(credential) });
-      showDashboard();
-      await loadRecords();
-    } catch (error) {
-      status(loginStatus, error.message || 'Fingerprint sign-in was canceled.', true);
-    } finally {
-      passkeyLoginButton.disabled = false;
-    }
-  }
-
-  async function registerAdminPasskey() {
-    if (!window.SimpleWebAuthnBrowser?.startRegistration) {
-      notify('Device passkey support did not load. Refresh and try again.');
-      return;
-    }
-    passkeySetupButton.disabled = true;
-    try {
-      const options = await api('/api/v1/admin/passkey/register/options', { method: 'POST', body: '{}' });
-      const credential = await window.SimpleWebAuthnBrowser.startRegistration({ optionsJSON: options });
-      await api('/api/v1/admin/passkey/register/verify', { method: 'POST', body: JSON.stringify(credential) });
-      notify('Fingerprint / passkey sign-in is ready on this device.');
-    } catch (error) {
-      notify(error.message || 'Could not set up a device passkey.');
-    } finally {
-      passkeySetupButton.disabled = false;
-    }
-  }
-
   loginForm.addEventListener('submit', event => { event.preventDefault(); void authenticate(); });
-  passkeyLoginButton.addEventListener('click', () => void authenticateWithPasskey());
-  passkeySetupButton.addEventListener('click', () => void registerAdminPasskey());
   $('#admin-logout').addEventListener('click', async () => {
     try { await api('/api/v1/admin/session', { method: 'DELETE' }); } catch { /* Clear local dashboard even if the session expired. */ }
     showLogin('You have signed out.');
@@ -355,6 +335,7 @@
     selectedStatus = button.dataset.saveStatus;
     editorForm.requestSubmit();
   }));
+  editorForm.querySelectorAll('input[type="file"]').forEach(input => input.addEventListener('change', () => syncFilePicker(input)));
   editorForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (!$('#rights-confirmed').checked) return;

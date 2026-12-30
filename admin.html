@@ -8,7 +8,6 @@
   <title>KINK Admin</title>
   <link rel="icon" type="image/png" href="./logo-icon-complete.png">
   <link rel="stylesheet" href="./admin.css">
-  <script src="./vendor/simplewebauthn-browser.14.2.0.js" defer></script>
   <script src="./admin.js" defer></script>
 </head>
 
@@ -28,7 +27,6 @@
           <label for="admin-password">Password</label>
           <input id="admin-password" name="password" type="text" autocomplete="current-password" required>
           <button class="button primary" type="submit">Sign in</button>
-          <button class="button ghost passkey-login" id="admin-passkey-login" type="button">Use fingerprint / passkey</button>
         </form>
         <p class="form-status" id="login-status" aria-live="polite"></p>
       </div>
@@ -38,15 +36,14 @@
       <header class="topbar">
         <a class="brand" href="./index.html" aria-label="KINK site home"><img class="brand-icon" src="./logo-icon-complete.png"
             alt=""><img class="brand-wordmark" src="./kink-wordmark.png" alt="KINK"></a>
-        <div class="top-actions"><button class="button ghost" id="admin-passkey-setup" type="button">Set up fingerprint</button><button class="button ghost"
-            id="admin-logout" type="button">Sign out</button></div>
+        <div class="top-actions"><button class="button ghost" id="admin-logout" type="button">Sign out</button></div>
       </header>
 
       <section class="intro">
         <div>
           <p class="eyebrow">CONTENT CONTROL</p>
           <h1>Admin Dashboard</h1>
-          <p class="muted">Publish or manage content for each section of KINK.</p>
+          <p class="muted">Choose a section, add your media and publish. The form only shows the fields you need.</p>
         </div>
         <button class="button primary" id="new-content" type="button">＋ New upload</button>
       </section>
@@ -76,39 +73,35 @@
           <form id="content-form">
             <input type="hidden" id="content-id">
             <input type="hidden" id="content-section" value="home">
-            <section class="upload-step" aria-labelledby="media-step-title">
-              <div class="step-heading"><span class="step-number">1</span><div><h3 id="media-step-title">Choose your media</h3><p id="media-instruction">Choose a video file to upload it to KINK.</p></div></div>
-              <div class="field video-fields" id="video-fields"><label class="upload-picker" for="video-file"><span class="picker-icon" aria-hidden="true">↑</span><strong>Choose a video</strong><small>MP4, MOV or WebM · up to 100 MB</small><input id="video-file" type="file" accept="video/*"></label></div>
-              <div class="field photo-fields" id="photo-file-field" hidden><label class="upload-picker" for="photo-files"><span class="picker-icon" aria-hidden="true">↑</span><strong>Choose photos</strong><small>Select one or more images</small><input id="photo-files" type="file" accept="image/*" multiple></label></div>
-              <details class="optional-links"><summary>Paste a hosted link instead</summary>
-                <div class="field video-fields" id="video-url-field"><label for="video-url">Video link</label><input id="video-url" type="url" placeholder="https://"></div>
-                <div class="field photo-fields" id="photo-url-field" hidden><label for="photo-urls">Photo links <span class="optional">one per line</span></label><textarea id="photo-urls" rows="3" placeholder="Paste one photo link per line"></textarea></div>
-              </details>
-              <details class="optional-links video-fields" id="thumbnail-fields"><summary>Add a thumbnail (optional)</summary>
-                <div class="field-row"><div class="field"><label for="thumbnail-url">Thumbnail link</label><input id="thumbnail-url" type="url" placeholder="https://"></div><div class="field"><label for="thumbnail-file">Or choose an image</label><input id="thumbnail-file" type="file" accept="image/*"></div></div>
-              </details>
-            </section>
-            <section class="upload-step" aria-labelledby="details-step-title">
-              <div class="step-heading"><span class="step-number">2</span><div><h3 id="details-step-title">Add the details</h3><p>Add a title and category so people can find your post.</p></div></div>
-              <div class="field"><label for="content-title">Title</label><input id="content-title" maxlength="140" required placeholder="Give this post a title"></div>
-              <div class="field"><label for="content-description">Description <span class="optional">optional</span></label><textarea id="content-description" maxlength="4000" rows="3" placeholder="Add a short description"></textarea></div>
-              <div class="field-row"><div class="field"><label for="content-category">Category</label><input id="content-category" maxlength="100" required placeholder="e.g. New release"></div><div class="field"><label for="content-tags">Tags <span class="optional">optional, comma separated</span></label><input id="content-tags" placeholder="creator, exclusive, new"></div></div>
-            </section>
-            <div class="field access-field" id="access-field" hidden><label for="access-level">Access
-                level</label><select id="access-level" disabled>
-                <option value="monthly_subscription">KINK Monthly subscription</option>
-              </select><small class="hint">The KINK API withholds this URL unless the signed-in account has an active
-                membership. A public media-host URL can still be shared outside KINK; use private or access-controlled
-                hosting for stronger protection.</small></div>
-            <section class="upload-step publish-step" aria-labelledby="publish-step-title">
-              <div class="step-heading"><span class="step-number">3</span><div><h3 id="publish-step-title">Review and publish</h3><p>Confirm rights, then save a draft or publish now.</p></div></div>
-            <label class="consent-check"><input id="rights-confirmed" type="checkbox" required><span>I confirm this
-                content features adults who consented to its publication, and I have the rights to distribute
-                it.</span></label>
-            <p class="form-status" id="editor-status" aria-live="polite"></p>
-            <div class="form-actions"><button class="button secondary" type="button" data-save-status="draft">Save
-                draft</button><button class="button primary" type="submit" data-save-status="published">Publish</button>
+            <div class="editor-fields">
+              <section class="upload-card media-card" aria-labelledby="media-step-title">
+                <div class="compact-heading"><span class="step-number">1</span><div><h3 id="media-step-title">Media</h3><p id="media-instruction">Choose a video file to upload it to KINK.</p></div></div>
+                <div class="field video-fields" id="video-fields"><label class="upload-picker" for="video-file"><span class="picker-icon" aria-hidden="true">&#8593;</span><strong>Choose a video</strong><small>MP4, MOV or WebM &middot; up to 100 MB</small><input id="video-file" type="file" accept="video/*"></label></div>
+                <div class="field photo-fields" id="photo-file-field" hidden><label class="upload-picker" for="photo-files"><span class="picker-icon" aria-hidden="true">&#8593;</span><strong>Choose photos</strong><small>Select one or more images</small><input id="photo-files" type="file" accept="image/*" multiple></label></div>
+                <details class="optional-links"><summary>Or paste a hosted link</summary>
+                  <div class="field video-fields" id="video-url-field"><label for="video-url">Video URL</label><input id="video-url" type="url" placeholder="https://"></div>
+                  <div class="field photo-fields" id="photo-url-field" hidden><label for="photo-urls">Photo URLs <span class="optional">one per line</span></label><textarea id="photo-urls" rows="3" placeholder="Paste one photo link per line"></textarea></div>
+                </details>
+              </section>
+              <section class="upload-card details-card" aria-labelledby="details-step-title">
+                <div class="compact-heading"><span class="step-number">2</span><div><h3 id="details-step-title">Post details</h3><p>Title and category are required.</p></div></div>
+                <div class="field"><label for="content-title">Title</label><input id="content-title" maxlength="140" required placeholder="Give this post a title"></div>
+                <div class="field"><label for="content-category">Category</label><input id="content-category" maxlength="100" required placeholder="e.g. New release"></div>
+                <details class="optional-links more-details"><summary>Description, tags and thumbnail <span class="optional">optional</span></summary>
+                  <div class="field"><label for="content-description">Description</label><textarea id="content-description" maxlength="4000" rows="3" placeholder="Add a short description"></textarea></div>
+                  <div class="field"><label for="content-tags">Tags <span class="optional">comma separated</span></label><input id="content-tags" placeholder="creator, exclusive, new"></div>
+                  <details class="optional-links video-fields" id="thumbnail-fields"><summary>Add a thumbnail</summary>
+                    <div class="field"><label for="thumbnail-url">Thumbnail URL</label><input id="thumbnail-url" type="url" placeholder="https://"></div>
+                    <div class="field"><label for="thumbnail-file">Or choose an image</label><input id="thumbnail-file" type="file" accept="image/*"></div>
+                  </details>
+                </details>
+              </section>
             </div>
+            <div class="field access-field" id="access-field" hidden><label for="access-level">Access level</label><select id="access-level" disabled><option value="monthly_subscription">KINK Monthly subscription</option></select><small class="hint">Members-only upload. This goes to KINK Monthly, not creator pay-per-video.</small></div>
+            <section class="publish-bar" aria-label="Publish content">
+              <label class="consent-check"><input id="rights-confirmed" type="checkbox" required><span>I confirm everyone shown is an adult who consented, and I have the rights to distribute this content.</span></label>
+              <p class="form-status" id="editor-status" aria-live="polite"></p>
+              <div class="form-actions"><button class="button secondary" type="button" data-save-status="draft">Save draft</button><button class="button primary" type="submit" data-save-status="published">Publish to section</button></div>
             </section>
             <button class="text-button cancel-edit" id="cancel-edit" type="button" hidden>Cancel edit</button>
           </form>

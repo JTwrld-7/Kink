@@ -1,17 +1,9 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const {
-  generateRegistrationOptions,
-  verifyRegistrationResponse,
-  generateAuthenticationOptions,
-  verifyAuthenticationResponse
-} = require('@simplewebauthn/server');
-
 const SECTIONS = new Set(['home', 'crave', 'new_photos', 'inner_circle']);
 const STATUSES = new Set(['draft', 'published']);
 const ADMIN_COOKIE = '__Host-kink_admin';
-const ADMIN_PASSKEY_CHALLENGE_COOKIE = 'kink_admin_passkey_challenge';
 const ADMIN_TTL_SECONDS = 8 * 60 * 60;
 const loginAttempts = new Map();
 
@@ -75,52 +67,6 @@ function setAdminCookie(res, token, clear = false) {
 function appendCookie(res, cookie) {
   const current = res.getHeader('Set-Cookie');
   res.setHeader('Set-Cookie', current ? [...(Array.isArray(current) ? current : [current]), cookie] : cookie);
-}
-
-function passkeyOrigin(req) {
-  assertSameOrigin(req);
-  const parsed = new URL(String(req.headers.origin));
-  return { origin: parsed.origin, rpID: parsed.hostname };
-}
-
-function passkeyChallengeCookie(res, challenge, purpose, origin, clear = false) {
-  const value = clear ? '' : Buffer.from(JSON.stringify({ challenge, purpose, expiresAt: Date.now() + 5 * 60 * 1000 })).toString('base64url');
-  const signature = clear ? '' : crypto.createHmac('sha256', sessionSecret()).update(value).digest('base64url');
-  const secure = origin.startsWith('https:') ? '; Secure' : '';
-  appendCookie(res, `${ADMIN_PASSKEY_CHALLENGE_COOKIE}=${clear ? '' : `${value}.${signature}`}; Path=/; HttpOnly; SameSite=Strict${secure}; Max-Age=${clear ? 0 : 300}`);
-}
-
-function readPasskeyChallenge(req, expectedPurpose) {
-  const [value, signature] = getCookie(req, ADMIN_PASSKEY_CHALLENGE_COOKIE).split('.');
-  if (!value || !signature) throw new HttpError(400, 'Passkey request expired. Start again.');
-  const expected = crypto.createHmac('sha256', sessionSecret()).update(value).digest();
-  let supplied;
-  try { supplied = Buffer.from(signature, 'base64url'); } catch { throw new HttpError(400, 'Passkey request is invalid.'); }
-  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) throw new HttpError(400, 'Passkey request is invalid.');
-  let state;
-  try { state = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')); } catch { throw new HttpError(400, 'Passkey request is invalid.'); }
-  if (state.purpose !== expectedPurpose || !state.challenge || state.expiresAt <= Date.now()) throw new HttpError(400, 'Passkey request expired. Start again.');
-  return state.challenge;
-}
-
-async function adminPasskeys() {
-  try {
-    return await supabaseRequest('admin_passkeys', '?select=credential_id,public_key,counter,transports&order=created_at.asc') || [];
-  } catch (error) {
-    if (error instanceof HttpError && /content tables are missing/i.test(error.message)) {
-      throw new HttpError(503, 'Admin fingerprint storage is not set up. Run supabase/admin_passkeys.sql in the Supabase SQL Editor.');
-    }
-    throw error;
-  }
-}
-
-function passkeyCredential(row) {
-  return {
-    id: row.credential_id,
-    publicKey: new Uint8Array(Buffer.from(row.public_key, 'base64url')),
-    counter: Number(row.counter || 0),
-    transports: Array.isArray(row.transports) ? row.transports : []
-  };
 }
 
 function assertSameOrigin(req) {
@@ -280,89 +226,6 @@ async function adminApi(req, res, pathname) {
     assertSameOrigin(req);
     setAdminCookie(res, '', true);
     return send(res, 200, { authenticated: false });
-  }
-
-  if (pathname === '/api/v1/admin/passkey/auth/options' && req.method === 'POST') {
-    const { origin, rpID } = passkeyOrigin(req);
-    const rows = await adminPasskeys();
-    if (!rows.length) throw new HttpError(404, 'No device passkey is registered yet. Sign in with your password and set one up first.');
-    const options = await generateAuthenticationOptions({
-      rpID,
-      allowCredentials: rows.map(row => ({ id: row.credential_id, transports: Array.isArray(row.transports) ? row.transports : [] })),
-      userVerification: 'required'
-    });
-    passkeyChallengeCookie(res, options.challenge, 'authentication', origin);
-    return send(res, 200, options);
-  }
-  if (pathname === '/api/v1/admin/passkey/auth/verify' && req.method === 'POST') {
-    const { origin, rpID } = passkeyOrigin(req);
-    const expectedChallenge = readPasskeyChallenge(req, 'authentication');
-    const body = await readJson(req);
-    const rows = await adminPasskeys();
-    const row = rows.find(item => item.credential_id === body.id);
-    if (!row) throw new HttpError(401, 'That device passkey is not registered for KINK Admin.');
-    const verification = await verifyAuthenticationResponse({
-      response: body,
-      expectedChallenge,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
-      requireUserVerification: true,
-      credential: passkeyCredential(row)
-    });
-    if (!verification.verified) throw new HttpError(401, 'Fingerprint/passkey verification failed.');
-    await supabaseRequest('admin_passkeys', `?credential_id=eq.${encodeURIComponent(row.credential_id)}`, {
-      method: 'PATCH', body: { counter: verification.authenticationInfo.newCounter }, prefer: 'return=minimal'
-    });
-    setAdminCookie(res, sessionToken(Date.now() + ADMIN_TTL_SECONDS * 1000));
-    passkeyChallengeCookie(res, '', '', origin, true);
-    return send(res, 200, { authenticated: true });
-  }
-  if (pathname === '/api/v1/admin/passkey/register/options' && req.method === 'POST') {
-    requireAdmin(req);
-    const { origin, rpID } = passkeyOrigin(req);
-    const rows = await adminPasskeys();
-    const options = await generateRegistrationOptions({
-      rpName: 'KINK Admin',
-      rpID,
-      userName: 'KINK owner',
-      userDisplayName: 'KINK Admin',
-      userID: new Uint8Array(Buffer.from('kink-admin-owner')),
-      attestationType: 'none',
-      supportedAlgorithmIDs: [-7, -257],
-      excludeCredentials: rows.map(row => ({ id: row.credential_id, transports: Array.isArray(row.transports) ? row.transports : [] })),
-      authenticatorSelection: { residentKey: 'preferred', userVerification: 'required', authenticatorAttachment: 'platform' }
-    });
-    passkeyChallengeCookie(res, options.challenge, 'registration', origin);
-    return send(res, 200, options);
-  }
-  if (pathname === '/api/v1/admin/passkey/register/verify' && req.method === 'POST') {
-    requireAdmin(req);
-    const { origin, rpID } = passkeyOrigin(req);
-    const expectedChallenge = readPasskeyChallenge(req, 'registration');
-    const body = await readJson(req);
-    const verification = await verifyRegistrationResponse({
-      response: body,
-      expectedChallenge,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
-      requireUserVerification: true
-    });
-    if (!verification.verified || !verification.registrationInfo) throw new HttpError(400, 'Device passkey could not be verified.');
-    const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
-    await supabaseRequest('admin_passkeys', '?on_conflict=credential_id', {
-      method: 'POST',
-      body: {
-        credential_id: credential.id,
-        public_key: Buffer.from(credential.publicKey).toString('base64url'),
-        counter: credential.counter,
-        transports: credential.transports || [],
-        device_type: credentialDeviceType,
-        backed_up: credentialBackedUp
-      },
-      prefer: 'resolution=merge-duplicates,return=minimal'
-    });
-    passkeyChallengeCookie(res, '', '', origin, true);
-    return send(res, 200, { registered: true });
   }
 
   requireAdmin(req);

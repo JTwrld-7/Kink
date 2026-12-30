@@ -37,7 +37,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .brand { display: flex; align-items: center; gap: 8px; color: white; text-decoration: none }
 .brand .brand-icon { display: block; width: 42px; height: 42px; object-fit: contain }
 .brand .brand-wordmark { display: block; width: 92px; height: 36px; object-fit: contain; object-position: left center }
-.passkey-login { border-color: #52323b; color: #f0dce2; background: #171014 }
 .secure-label,.muted,.hint,.optional { color: var(--muted) }
 .intro { align-items: end; padding: 28px 0 20px }
 .intro h1 { margin: 5px 0; font-size: clamp(1.8rem,4vw,2.6rem) }.intro p { margin: 4px 0 }
@@ -51,12 +50,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .panel { min-width: 0; padding: clamp(16px,2vw,24px) }
 .panel-heading { margin-bottom: 18px }.panel-heading h2 { margin: 3px 0; font-size: 1.3rem }.eyebrow { margin: 0 }
 .field { display: grid; gap: 7px; min-width: 0; margin-bottom: 14px }
-.field textarea { min-height: 88px; resize: vertical }.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.field textarea { min-height: 88px; resize: vertical }
 .field input[type=file] { padding: 8px }.hint { font-size: .76rem; line-height: 1.45 }
-.upload-step { display: grid; gap: 12px; margin: 0 0 18px; padding: 16px; border: 1px solid #38232a; border-radius: 14px; background: #100c0f }
-.step-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 3px }
 .step-number { display: grid; width: 29px; height: 29px; flex: none; place-items: center; border: 1px solid #a62b45; border-radius: 50%; color: #fff; background: #551427; font-size: .78rem; font-weight: 850 }
-.step-heading h3 { margin: 0; font-size: 1rem }.step-heading p { margin: 3px 0 0; color: var(--muted); font-size: .8rem }
 .upload-picker { position: relative; display: grid; min-height: 142px; place-content: center; justify-items: center; gap: 5px; overflow: hidden; border: 1px dashed #8e3b50; border-radius: 13px; color: white; background: linear-gradient(145deg,#28131b,#151014); text-align: center; cursor: pointer }
 .upload-picker:hover { border-color: var(--red); background: linear-gradient(145deg,#35131e,#181014) }.upload-picker strong { font-size: .96rem }.upload-picker small { color: var(--muted); font-size: .76rem }
 .picker-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; color: white; background: var(--red); font-size: 1.35rem; font-weight: 600 }
@@ -64,7 +60,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .optional-links { padding: 10px 12px; border: 1px solid #34252a; border-radius: 10px; background: #0c090b }
 .optional-links summary { color: #dfc480; font-size: .82rem; font-weight: 700; cursor: pointer }
 .optional-links[open] summary { margin-bottom: 12px }.optional-links .field { margin-bottom: 4px }
-.publish-step { border-color: #57303a; background: linear-gradient(140deg,#1b1015,#100d10) }
 .consent-check { display: flex; align-items: flex-start; gap: 9px; color: #d8cdd0; font-size: .83rem }.consent-check input { margin-top: 4px; accent-color: var(--red) }
 .form-actions { justify-content: flex-start; margin-top: 16px }.cancel-edit,.text-button { border: 0; color: var(--gold); background: transparent }
 .filters { flex-wrap: wrap; justify-content: flex-start; margin: 14px 0 }.search-field { flex: 1; min-width: 180px }
@@ -73,5 +68,61 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .content-info { flex: 1; min-width: 0 }.content-info strong,.content-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }.content-info small { color: var(--muted) }
 .row-actions { justify-content: flex-end }.row-actions button { padding: 7px 10px; border: 1px solid #5b2938; border-radius: 8px; color: white; background: #24131a }
 @media(max-width:860px){.workspace{grid-template-columns:1fr}.overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.admin-shell{padding:12px}.login-card{grid-template-columns:1fr;min-height:0;margin:24px auto 0}.login-story{padding:27px;border:0;border-bottom:1px solid #5a1b2d}.login-logo{margin-bottom:22px}.login-story h2{margin-top:22px}.login-panel{padding:26px}.intro{align-items:flex-start;flex-direction:column}.field-row{grid-template-columns:1fr}.content-row{display:grid;grid-template-columns:54px minmax(0,1fr)}.content-thumb{width:54px;height:54px}.row-actions{grid-column:1/-1;justify-content:flex-start}.row-actions button{flex:1}.topbar{align-items:flex-start;flex-wrap:wrap}.top-actions{width:100%;justify-content:flex-end}.top-actions .button{min-height:38px;padding:8px 10px;font-size:.76rem}}
+@media(max-width:650px){.admin-shell{padding:12px}.login-card{grid-template-columns:1fr;min-height:0;margin:24px auto 0}.login-story{padding:27px;border:0;border-bottom:1px solid #5a1b2d}.login-logo{margin-bottom:22px}.login-story h2{margin-top:22px}.login-panel{padding:26px}.intro{align-items:flex-start;flex-direction:column}.content-row{display:grid;grid-template-columns:54px minmax(0,1fr)}.content-thumb{width:54px;height:54px}.row-actions{grid-column:1/-1;justify-content:flex-start}.row-actions button{flex:1}.topbar{align-items:flex-start;flex-wrap:wrap}.top-actions{width:100%;justify-content:flex-end}.top-actions .button{min-height:38px;padding:8px 10px;font-size:.76rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Compact upload workspace */
+.intro { padding:24px 0 16px }
+.intro h1 { letter-spacing:-.035em }
+.overview { gap:10px }
+.metric { padding:15px 17px; border-radius:13px }
+.section-tabs { margin:17px 0 12px }
+.workspace { grid-template-columns:minmax(0,1.05fr) minmax(330px,.95fr); gap:14px }
+.panel { border-radius:17px; box-shadow:0 14px 34px #0003 }
+.panel-heading { margin-bottom:14px }
+#content-form { display:grid; gap:12px }
+.editor-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start }
+.upload-card { min-width:0; padding:14px; border:1px solid #38232a; border-radius:13px; background:#100c0f }
+.compact-heading { display:flex; align-items:center; gap:10px; margin-bottom:12px }
+.compact-heading h3 { margin:0; font-size:.96rem }
+.compact-heading p { margin:2px 0 0; color:var(--muted); font-size:.76rem; line-height:1.35 }
+.compact-heading .step-number { width:27px; height:27px }
+.upload-card .field { margin-bottom:10px }
+.upload-card .field:last-child { margin-bottom:0 }
+.upload-picker { min-height:116px; gap:4px; padding:12px }
+.upload-picker .picker-icon { width:30px; height:30px; font-size:1.15rem }
+.upload-picker small { max-width:28ch }
+.optional-links { padding:9px 10px }
+.optional-links summary { font-size:.78rem }
+.more-details { margin-top:10px }
+.more-details[open] { padding-bottom:3px }
+.more-details > .field { margin-top:12px }
+.access-field { margin:0; padding:12px 14px; border:1px solid #68452b; border-radius:12px; background:linear-gradient(120deg,#261810,#120e10) }
+.access-field .hint { display:block; margin-top:5px }
+.publish-bar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px 16px; padding:13px 14px; border:1px solid #43222d; border-radius:13px; background:#100c0f }
+.publish-bar .consent-check { grid-column:1/-1; font-size:.77rem }
+.publish-bar .form-status { min-height:0; margin:0 }
+.publish-bar .form-actions { justify-content:flex-end; margin:0 }
+.publish-bar .button { min-height:42px }
+.content-manager { align-self:stretch }
+.filters select { max-width:180px }
+.content-row { border-radius:12px }
+.row-actions button { transition:background .16s ease,border-color .16s ease }
+.row-actions button:hover { border-color:#a74359; background:#32121d }
+.row-actions button.delete:hover { border-color:#e84a61; background:#48101d }
+@media(max-width:860px) {
+  .workspace { grid-template-columns:1fr }
+  .editor-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+}
+@media(max-width:650px) {
+  .admin-shell { padding:12px }
+  .intro { padding:20px 0 14px }
+  .editor-fields { grid-template-columns:1fr }
+  .upload-card { padding:13px }
+  .upload-picker { min-height:104px }
+  .publish-bar { grid-template-columns:1fr; gap:9px }
+  .publish-bar .consent-check { grid-column:auto }
+  .publish-bar .form-actions { display:grid; grid-template-columns:.8fr 1.2fr }
+  .publish-bar .form-actions .button { min-width:0; padding:9px 10px; font-size:.82rem }
+  .filters select { max-width:none; flex:1 }
+}
