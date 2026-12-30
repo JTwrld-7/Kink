@@ -101,7 +101,7 @@
     .leave { display:inline-block; color:#aaa; font-size:.85rem; text-decoration:underline }
     .gate-footer-brands { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:22px; padding-top:16px; border-top:1px solid #363238 }
     .gate-partner { display:flex; align-items:center; gap:10px; margin:0; text-align:left; color:#c9b998; font-size:.76rem; letter-spacing:.04em }
-    .gate-partner img { display:block; width:clamp(48px,10vw,68px); aspect-ratio:1; object-fit:contain; border-radius:50%; background:#fff; padding:2px }
+    .gate-partner img { display:block; width:clamp(38px,8vw,54px); aspect-ratio:1; object-fit:contain; border-radius:50%; background:#fff; padding:1px }
     .gate-copyright { display:flex; align-items:center; justify-content:flex-end; gap:9px; color:#8f8588; font-size:.72rem; text-align:right }
     .gate-copyright img { display:block; width:clamp(70px,18vw,104px); height:auto; max-height:28px; object-fit:contain }
     @media(max-width:560px) { .gate-footer-brands { align-items:flex-start; flex-direction:column; gap:12px } .gate-copyright { justify-content:flex-start; text-align:left } }
