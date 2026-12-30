@@ -1948,6 +1948,8 @@
 .cms-feed-item .cms-feed-play { position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;border:1px solid #f3d27b;border-radius:999px;background:#100b0dd9;color:#fff;font-weight:800;box-shadow:0 0 25px #e7b54b46; }
 .cms-feed-item .cms-feed-play:hover { background:#96112c;color:#fff; }
 .cms-feed-item .cms-feed-player { position:absolute;z-index:1;inset:0;width:100%;height:100%;border:0;background:#000;object-fit:contain; }
+.cms-feed-item video.cms-feed-player::-webkit-media-controls-current-time-display,
+.cms-feed-item video.cms-feed-player::-webkit-media-controls-time-remaining-display { display:none!important; }
 .cms-crave-section { width:min(1180px,100%);margin:25px auto 45px; }
 .cms-section-heading { display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px; }
 .cms-section-heading .eyebrow { margin:0 0 4px; }
