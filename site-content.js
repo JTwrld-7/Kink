@@ -77,14 +77,19 @@
     }
   }
 
-  function playerFor(url, poster, title, className = 'cms-video-player') {
+  function playerFor(url, poster, title, className = 'cms-video-player', autoplay = false) {
     const safeUrl = safeHttps(url);
     if (!safeUrl) return null;
     let hostname = '';
     try { hostname = new URL(safeUrl).hostname.toLowerCase(); } catch { return null; }
     if (hostname.includes('dood')) {
       const frame = element('iframe', className);
-      frame.src = safeUrl;
+      const frameUrl = new URL(safeUrl);
+      if (autoplay) {
+        frameUrl.searchParams.set('autoplay', '1');
+        frameUrl.searchParams.set('mute', '1');
+      }
+      frame.src = frameUrl.href;
       frame.title = title;
       frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
       frame.allowFullscreen = true;
@@ -95,6 +100,8 @@
     video.src = safeUrl;
     video.controls = true;
     video.playsInline = true;
+    video.autoplay = autoplay;
+    video.muted = autoplay;
     video.preload = 'metadata';
     video.setAttribute('aria-label', title);
     const safePoster = safeHttps(poster);
@@ -137,7 +144,7 @@
     const play = element('button', 'cms-feed-play', '▶ Play video');
     play.type = 'button';
     play.addEventListener('click', () => {
-      const player = playerFor(item.video_url, item.thumbnail_url, item.title, 'cms-feed-player');
+      const player = playerFor(item.video_url, item.thumbnail_url, item.title, 'cms-feed-player', true);
       if (!player) { play.textContent = 'Video link unavailable'; return; }
       scene.removeAttribute('aria-hidden');
       scene.replaceChildren(player);

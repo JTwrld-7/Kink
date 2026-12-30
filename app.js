@@ -294,14 +294,17 @@
           video.play().then(() => {
             playbackFeedback.textContent = '▶';
             item.classList.remove('is-paused');
+            item.dataset.kinkUserPaused = 'false';
           }).catch(() => {
             playbackFeedback.textContent = '▶';
             item.classList.add('is-paused');
+            item.dataset.kinkUserPaused = 'true';
           });
         } else {
           video.pause();
           playbackFeedback.textContent = 'Ⅱ';
           item.classList.add('is-paused');
+          item.dataset.kinkUserPaused = 'true';
         }
         playbackFeedback.classList.remove('is-visible');
         void playbackFeedback.offsetWidth;
@@ -340,8 +343,16 @@
         .filter(([item, ratio]) => item.isConnected && ratio >= 0.55)
         .sort((a, b) => b[1] - a[1])[0]?.[0] || null;
       document.querySelectorAll('.feed-item video').forEach(video => {
-        if (video.closest('.feed-item') !== activeItem) video.pause();
+        const owner = video.closest('.feed-item');
+        if (owner !== activeItem) {
+          video.pause();
+        } else if (owner.dataset.kinkUserPaused !== 'true' && video.paused) {
+          video.muted = true;
+          video.play().then(() => owner.classList.remove('is-paused')).catch(() => {});
+        }
       });
+      const activeFeedPlay = activeItem?.querySelector('.cms-feed-play');
+      if (activeFeedPlay) activeFeedPlay.click();
       document.querySelectorAll('.feed-item iframe').forEach(frame => {
         const owner = frame.closest('.feed-item');
         if (owner !== activeItem && frame.src && frame.src !== 'about:blank') {
