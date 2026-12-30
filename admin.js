@@ -68,6 +68,7 @@
       ? 'Select one or more photos. They upload directly to KINK.'
       : 'Choose a video file. It uploads directly to KINK.';
     $('#video-fields').hidden = photos;
+    $('#video-url-field').hidden = photos;
     $('#thumbnail-fields').hidden = photos;
     $('#photo-url-field').hidden = !photos;
     $('#photo-file-field').hidden = !photos;

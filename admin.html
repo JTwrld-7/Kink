@@ -79,7 +79,7 @@
               <div class="field video-fields" id="video-fields"><label class="upload-picker" for="video-file"><span class="picker-icon" aria-hidden="true">↑</span><strong>Choose a video</strong><small>MP4, MOV or WebM · up to 100 MB</small><input id="video-file" type="file" accept="video/*"></label></div>
               <div class="field photo-fields" id="photo-file-field" hidden><label class="upload-picker" for="photo-files"><span class="picker-icon" aria-hidden="true">↑</span><strong>Choose photos</strong><small>Select one or more images</small><input id="photo-files" type="file" accept="image/*" multiple></label></div>
               <details class="optional-links"><summary>Paste a hosted link instead</summary>
-                <div class="field video-fields"><label for="video-url">Video link</label><input id="video-url" type="url" placeholder="https://"></div>
+                <div class="field video-fields" id="video-url-field"><label for="video-url">Video link</label><input id="video-url" type="url" placeholder="https://"></div>
                 <div class="field photo-fields" id="photo-url-field" hidden><label for="photo-urls">Photo links <span class="optional">one per line</span></label><textarea id="photo-urls" rows="3" placeholder="Paste one photo link per line"></textarea></div>
               </details>
               <details class="optional-links video-fields" id="thumbnail-fields"><summary>Add a thumbnail (optional)</summary>
@@ -91,7 +91,8 @@
               <div class="field"><label for="content-title">Title</label><input id="content-title" maxlength="140" required placeholder="Give this post a title"></div>
               <div class="field"><label for="content-description">Description <span class="optional">optional</span></label><textarea id="content-description" maxlength="4000" rows="3" placeholder="Add a short description"></textarea></div>
               <div class="field-row"><div class="field"><label for="content-category">Category</label><input id="content-category" maxlength="100" required placeholder="e.g. New release"></div><div class="field"><label for="content-tags">Tags <span class="optional">optional, comma separated</span></label><input id="content-tags" placeholder="creator, exclusive, new"></div></div>
-            </section>            <div class="field access-field" id="access-field" hidden><label for="access-level">Access
+            </section>
+            <div class="field access-field" id="access-field" hidden><label for="access-level">Access
                 level</label><select id="access-level" disabled>
                 <option value="monthly_subscription">KINK Monthly subscription</option>
               </select><small class="hint">The KINK API withholds this URL unless the signed-in account has an active
