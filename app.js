@@ -312,7 +312,7 @@
       item.addEventListener('click', event => {
         if (event.target.closest('button, a, input, textarea, .comments-panel')) { previousTap = null; return; }
         const now = performance.now();
-        const isDoubleTap = previousTap && now - previousTap.time <= 600 && Math.hypot(event.clientX - previousTap.x, event.clientY - previousTap.y) <= 110;
+        const isDoubleTap = previousTap && now - previousTap.time <= 300 && Math.hypot(event.clientX - previousTap.x, event.clientY - previousTap.y) <= 110;
         if (isDoubleTap) {
           clearTimeout(singleTapTimer);
           previousTap = null;
@@ -329,7 +329,7 @@
         singleTapTimer = setTimeout(() => {
           previousTap = null;
           toggleFeedPlayback();
-        }, 620);
+        }, 320);
       });
     }
     let nextFeedIndex = document.querySelectorAll('.feed-item').length;
