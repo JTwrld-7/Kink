@@ -1951,6 +1951,10 @@
 .cms-feed-item video.cms-feed-player::-webkit-media-controls-current-time-display,
 .cms-feed-item video.cms-feed-player::-webkit-media-controls-time-remaining-display,
 .cms-feed-item video.cms-feed-player::-webkit-media-controls-timeline { display:none!important; }
+.feed-item .feed-sound-toggle { position:absolute;z-index:6;top:14px;right:14px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #ffffff70;border-radius:50%;color:#fff;background:#09070bd9;box-shadow:0 3px 14px #0009;cursor:pointer;backdrop-filter:blur(8px); }
+.feed-item .feed-sound-toggle svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+.feed-item .feed-sound-toggle.is-sound-on { color:#ffe09a;border-color:#f4cb6c;background:#230d15e8;box-shadow:0 0 18px #f2c76155; }
+.feed-item .feed-sound-toggle:focus-visible { outline:2px solid #ffe09a;outline-offset:3px; }
 .cms-crave-section { width:min(1180px,100%);margin:25px auto 45px; }
 .cms-section-heading { display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px; }
 .cms-section-heading .eyebrow { margin:0 0 4px; }
