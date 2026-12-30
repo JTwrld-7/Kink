@@ -105,6 +105,23 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .publish-bar .form-actions { justify-content:flex-end; margin:0 }
 .publish-bar .button { min-height:42px }
 .content-manager { align-self:stretch }
+.content-manager.panel { padding:0; overflow:hidden }
+.content-library-menu { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:15px 17px; cursor:pointer; list-style:none }
+.content-library-menu:hover { background:#ffffff05 }
+.content-library-menu:focus-visible { outline:2px solid var(--gold); outline-offset:-3px }
+.content-library-menu::-webkit-details-marker { display:none }
+.content-library-copy { display:grid; min-width:0; gap:2px }
+.content-library-copy .eyebrow { margin:0; font-size:.66rem }
+.content-library-copy strong { font-size:1.05rem }
+.content-library-copy small { color:var(--muted); font-size:.76rem }
+.content-library-open { display:flex; flex:none; align-items:center; gap:10px; color:var(--gold); font-size:.78rem; font-weight:750 }
+.content-library-open i { width:9px; height:9px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translateY(-2px); transition:transform .18s ease }
+.content-manager[open] .content-library-menu { border-bottom:1px solid var(--line) }
+.content-manager[open] .content-library-open i { transform:rotate(225deg) translate(-1px,-1px) }
+.content-library-open .open-label { display:none }
+.content-manager[open] .content-library-open .closed-label { display:none }
+.content-manager[open] .content-library-open .open-label { display:inline }
+.content-library-body { padding:15px 16px 16px }
 .filters select { max-width:180px }
 .content-row { border-radius:12px }
 .row-actions button { transition:background .16s ease,border-color .16s ease }
@@ -125,4 +142,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
   .publish-bar .form-actions { display:grid; grid-template-columns:.8fr 1.2fr }
   .publish-bar .form-actions .button { min-width:0; padding:9px 10px; font-size:.82rem }
   .filters select { max-width:none; flex:1 }
+  .content-library-menu { padding:13px 14px }
+  .content-library-copy small { max-width:30ch }
+  .content-library-open { gap:8px; font-size:.74rem }
+  .content-library-body { padding:13px 12px 14px }
 }

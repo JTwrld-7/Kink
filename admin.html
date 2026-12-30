@@ -107,11 +107,16 @@
           </form>
         </section>
 
-        <section class="content-manager panel" aria-labelledby="content-list-title">
+        <details class="content-manager panel" aria-label="Content library">
+          <summary class="content-library-menu">
+            <span class="content-library-copy"><span class="eyebrow">LIBRARY</span><strong>All content</strong><small>Search, edit, publish, or remove uploads</small></span>
+            <span class="content-library-open"><span class="closed-label">Open library</span><span class="open-label">Close library</span><i aria-hidden="true"></i></span>
+          </summary>
+          <div class="content-library-body">
           <div class="panel-heading">
             <div>
-              <p class="eyebrow">LIBRARY</p>
-              <h2 id="content-list-title">All content</h2>
+              <p class="eyebrow">CONTENT MANAGER</p>
+              <h2 id="content-list-title">Manage uploads</h2>
             </div><button class="button ghost refresh" id="refresh-content" type="button">Refresh</button>
           </div>
           <div class="filters">
@@ -131,7 +136,8 @@
           <p class="list-status" id="list-status" aria-live="polite">Loading content…</p>
           <div class="content-list" id="content-list"></div>
           <p class="empty-state" id="content-empty" hidden>No content yet. Add your first upload using the form.</p>
-        </section>
+          </div>
+        </details>
       </div>
       <footer class="admin-footer">Sensitive video links are only delivered to verified subscribers by the KINK server.
       </footer>
