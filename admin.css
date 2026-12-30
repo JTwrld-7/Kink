@@ -35,7 +35,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .topbar,.top-actions,.intro,.panel-heading,.form-actions,.filters,.content-row,.row-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .topbar { padding-bottom: 16px; border-bottom: 1px solid var(--line) }
 .brand { display: flex; align-items: center; gap: 8px; color: white; text-decoration: none }
-.brand .brand-icon { display: block; width: 30px; height: 30px; object-fit: contain }
+.brand .brand-icon { display: block; width: 42px; height: 42px; object-fit: contain }
 .brand .brand-wordmark { display: block; width: 92px; height: 36px; object-fit: contain; object-position: left center }
 .secure-label,.muted,.hint,.optional { color: var(--muted) }
 .intro { align-items: end; padding: 28px 0 20px }
