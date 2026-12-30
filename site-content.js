@@ -375,9 +375,21 @@
   async function loadAll() {
     await Promise.all(['home', 'crave', 'new_photos', 'inner_circle'].map(loadSection));
   }
-  document.addEventListener('kink:content-updated', event => {
-    const section = event.detail?.section;
-    if (contentSections.has(section)) void loadSection(section);
+  async function refreshChangedSection(detail) {
+    const section = detail?.section;
+    if (!contentSections.has(section)) return;
+    const activeLoad = activeLoads.get(section);
+    if (activeLoad) await activeLoad;
+    void loadSection(section);
+  }
+  document.addEventListener('kink:content-updated', event => refreshChangedSection(event.detail));
+  if ('BroadcastChannel' in window) {
+    const contentChannel = new BroadcastChannel('kink-content-updated');
+    contentChannel.addEventListener('message', event => refreshChangedSection(event.data));
+  }
+  window.addEventListener('storage', event => {
+    if (event.key !== 'kink:content-updated' || !event.newValue) return;
+    try { refreshChangedSection(JSON.parse(event.newValue)); } catch { /* Ignore malformed storage events. */ }
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void loadAll();

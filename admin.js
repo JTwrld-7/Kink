@@ -41,6 +41,18 @@
     notify.timer = setTimeout(() => { toast.hidden = true; }, 3200);
   }
 
+  function announceContentChanged(section) {
+    const detail = { section, changedAt: Date.now() };
+    window.dispatchEvent(new CustomEvent('kink:content-updated', { detail }));
+    if ('BroadcastChannel' in window) {
+      const channel = new BroadcastChannel('kink-content-updated');
+      channel.postMessage(detail);
+      channel.close();
+      return;
+    }
+    try { localStorage.setItem('kink:content-updated', JSON.stringify(detail)); } catch { /* The site refreshes on focus and its periodic fallback. */ }
+  }
+
   function showLogin(message = '') {
     loginPanel.hidden = false;
     dashboard.hidden = true;
@@ -295,6 +307,7 @@
       });
       await loadRecords();
       notify(item.status === 'published' ? 'Content unpublished.' : 'Content published.');
+      announceContentChanged(item.section);
     } catch (error) { notify(error.message); }
   }
 
@@ -305,6 +318,7 @@
       records = records.filter(record => record.id !== item.id);
       renderRecords();
       notify('Content record deleted. The Cloudinary file was not deleted.');
+      announceContentChanged(item.section);
     } catch (error) { notify(error.message); }
   }
 
@@ -351,7 +365,7 @@
       resetEditor(activeSection);
       await loadRecords();
       notify(selectedStatus === 'published' ? 'Published to the selected site section.' : 'Draft saved.');
-      window.dispatchEvent(new CustomEvent('kink:content-updated', { detail: { section: activeSection } }));
+      announceContentChanged(activeSection);
     } catch (error) { status(editorStatus, error.message, true); }
     finally { submitButtons.forEach(button => { button.disabled = false; }); }
   });
