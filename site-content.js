@@ -106,6 +106,71 @@
     return video;
   }
 
+  function attachSeekLine(video) {
+    if (!(video instanceof HTMLVideoElement) || video.dataset.kinkSeekReady === 'true') return;
+    const host = video.closest('.feed-item, .cms-content-art, .ic-vault-thumb');
+    if (!host) return;
+    video.dataset.kinkSeekReady = 'true';
+    const line = element('div', 'kink-seekline');
+    const slider = element('input', 'kink-seekline-slider');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '1000';
+    slider.step = '1';
+    slider.value = '0';
+    slider.disabled = true;
+    slider.setAttribute('aria-label', `Seek ${video.getAttribute('aria-label') || 'video'}`);
+    line.append(slider);
+    host.append(line);
+    let dragging = false;
+
+    const formatTime = seconds => {
+      const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+      return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+    };
+    const paint = ratio => {
+      const amount = Math.max(0, Math.min(1, ratio));
+      slider.style.setProperty('--seek-progress', `${amount * 100}%`);
+    };
+    const sync = () => {
+      const duration = video.duration;
+      const ready = Number.isFinite(duration) && duration > 0;
+      slider.disabled = !ready;
+      if (!ready) { paint(0); return; }
+      const ratio = dragging ? Number(slider.value) / 1000 : video.currentTime / duration;
+      if (!dragging) slider.value = String(Math.round(ratio * 1000));
+      paint(ratio);
+      slider.setAttribute('aria-valuetext', `${formatTime(ratio * duration)} of ${formatTime(duration)}`);
+    };
+    const stopFeedGesture = event => event.stopPropagation();
+    ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'keydown'].forEach(type => slider.addEventListener(type, stopFeedGesture));
+    slider.addEventListener('pointerdown', () => { dragging = true; });
+    slider.addEventListener('input', () => {
+      const duration = video.duration;
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      const ratio = Number(slider.value) / 1000;
+      video.currentTime = ratio * duration;
+      paint(ratio);
+      slider.setAttribute('aria-valuetext', `${formatTime(ratio * duration)} of ${formatTime(duration)}`);
+    });
+    const finishScrub = () => { dragging = false; sync(); };
+    slider.addEventListener('change', finishScrub);
+    slider.addEventListener('pointerup', finishScrub);
+    slider.addEventListener('pointercancel', finishScrub);
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked', 'ended'].forEach(type => video.addEventListener(type, sync));
+    sync();
+  }
+
+  const seekObserver = new MutationObserver(records => {
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.matches('video')) attachSeekLine(node);
+      node.querySelectorAll?.('video').forEach(attachSeekLine);
+    }));
+  });
+  seekObserver.observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll('video').forEach(attachSeekLine);
+
   function feedCard(item) {
     const article = element('article', 'feed-item cms-feed-item');
     article.id = `cms-home-${item.id}`;
