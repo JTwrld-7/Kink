@@ -106,6 +106,28 @@
     return video;
   }
 
+  function fitVideoToFrame(video) {
+    const frame = video.parentElement;
+    if (!(frame instanceof HTMLElement)) return;
+    const fit = () => {
+      const sourceWidth = video.videoWidth;
+      const sourceHeight = video.videoHeight;
+      const frameRect = frame.getBoundingClientRect();
+      if (!sourceWidth || !sourceHeight || !frameRect.width || !frameRect.height) return;
+      const scale = Math.min(frameRect.width / sourceWidth, frameRect.height / sourceHeight);
+      video.style.width = `${Math.round(sourceWidth * scale)}px`;
+      video.style.height = `${Math.round(sourceHeight * scale)}px`;
+      video.style.aspectRatio = `${sourceWidth} / ${sourceHeight}`;
+    };
+    video.addEventListener('loadedmetadata', fit);
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) fit();
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(fit);
+      observer.observe(frame);
+      video.addEventListener('emptied', () => observer.disconnect(), { once: true });
+    }
+  }
+
   function attachSeekLine(video) {
     if (!(video instanceof HTMLVideoElement) || video.dataset.kinkSeekReady === 'true') return;
     const host = video.closest('.feed-item, .cms-content-art, .ic-vault-thumb');
@@ -211,10 +233,13 @@
       scene.removeAttribute('aria-hidden');
       scene.replaceChildren(player);
       play.remove();
-      if (player.tagName === 'VIDEO') player.play().catch(() => {
-        player.muted = true;
-        player.play().catch(() => {});
-      });
+      if (player.tagName === 'VIDEO') {
+        fitVideoToFrame(player);
+        player.play().catch(() => {
+          player.muted = true;
+          player.play().catch(() => {});
+        });
+      }
     }, { once: true });
     article.append(play);
     return article;
@@ -237,7 +262,7 @@
       const player = playerFor(item.video_url, item.thumbnail_url, item.title, 'cms-content-player');
       if (!player) { playButton.textContent = 'Unavailable'; return; }
       artwork.replaceChildren(player);
-      if (player.tagName === 'VIDEO') player.play().catch(() => {});
+      if (player.tagName === 'VIDEO') { fitVideoToFrame(player); player.play().catch(() => {}); }
     });
     artwork.append(playButton);
     const details = element('div', 'cms-content-details');
@@ -313,7 +338,10 @@
         media.setAttribute('aria-label', `Subscribe to unlock ${item.title}`);
       } else {
         const player = playerFor(item.video_url, item.thumbnail_url, item.title, 'ic-member-player');
-        if (player) media.append(player);
+        if (player) {
+          media.append(player);
+          if (player.tagName === 'VIDEO') fitVideoToFrame(player);
+        }
       }
       const poster = safeHttps(item.thumbnail_url);
       if (poster) media.style.backgroundImage = `linear-gradient(180deg,#07050836,#070508b0),url("${poster}")`;
