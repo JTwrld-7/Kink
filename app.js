@@ -171,58 +171,6 @@
       likeButton.querySelector('img').src = './logo-icon-complete.png';
       likeCount.textContent = formatActionCount(engagement.likes + (initiallyLiked ? 1 : 0));
       likeButton.querySelector('small').textContent = initiallyLiked ? 'Liked' : 'Like';
-      const soundButton = document.createElement('button');
-      soundButton.className = 'feed-sound-toggle';
-      soundButton.type = 'button';
-      soundButton.setAttribute('aria-label', 'Turn video sound on');
-      soundButton.setAttribute('aria-pressed', 'false');
-      soundButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19 6a9 9 0 0 1 0 12"></path></svg>';
-      item.append(soundButton);
-      let observedAudioVideo = null;
-      const syncSoundButton = video => {
-        const soundOn = Boolean(video && !video.muted && video.volume > 0);
-        soundButton.setAttribute('aria-pressed', String(soundOn));
-        soundButton.setAttribute('aria-label', soundOn ? 'Mute video' : 'Turn video sound on');
-        soundButton.classList.toggle('is-sound-on', soundOn);
-        soundButton.innerHTML = soundOn
-          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19 6a9 9 0 0 1 0 12"></path></svg>'
-          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="m16 9 5 6m0-6-5 6"></path></svg>';
-      };
-      const observeAudioVideo = () => {
-        const video = item.querySelector('video');
-        if (!video || observedAudioVideo === video) return video;
-        observedAudioVideo = video;
-        video.addEventListener('volumechange', () => syncSoundButton(video));
-        syncSoundButton(video);
-        return video;
-      };
-      const soundObserver = new MutationObserver(observeAudioVideo);
-      soundObserver.observe(item, { childList: true, subtree: true });
-      observeAudioVideo();
-      soundButton.addEventListener('click', async event => {
-        event.stopPropagation();
-        let video = observeAudioVideo();
-        if (!video) {
-          item.querySelector('.cms-feed-play')?.click();
-          video = observeAudioVideo();
-        }
-        if (!video) { showToast('Sound controls are available when this video starts playing.'); return; }
-        if (video.muted || video.volume === 0) {
-          video.muted = false;
-          video.volume = 1;
-          try {
-            await video.play();
-            syncSoundButton(video);
-          } catch {
-            video.muted = true;
-            syncSoundButton(video);
-            showToast('Tap the video player’s sound control to enable audio.');
-          }
-        } else {
-          video.muted = true;
-          syncSoundButton(video);
-        }
-      });
       likeButton.addEventListener('click', () => {
         const liked = likeButton.dataset.liked === 'true';
         likeButton.dataset.liked = String(!liked);
@@ -493,15 +441,10 @@
       const isHome = tab === 'home';
       document.querySelectorAll('video').forEach(video => {
         if (!isHome) {
-          if (video.dataset.kinkHomeMuted === undefined) video.dataset.kinkHomeMuted = String(video.muted);
           video.pause();
-          video.muted = true;
           video.closest('.feed-item')?.classList.remove('is-paused');
-        } else if (video.closest('.feed')) {
-          video.muted = video.dataset.kinkHomeMuted === 'true';
-        } else {
+        } else if (!video.closest('.feed')) {
           video.pause();
-          video.muted = true;
         }
       });
       document.querySelectorAll('iframe').forEach(frame => {
