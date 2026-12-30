@@ -51,6 +51,18 @@ input:focus-visible,textarea:focus-visible,select:focus-visible { border-color: 
 .field { display: grid; gap: 7px; min-width: 0; margin-bottom: 14px }
 .field textarea { min-height: 88px; resize: vertical }.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 .field input[type=file] { padding: 8px }.hint { font-size: .76rem; line-height: 1.45 }
+.upload-step { display: grid; gap: 12px; margin: 0 0 18px; padding: 16px; border: 1px solid #38232a; border-radius: 14px; background: #100c0f }
+.step-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 3px }
+.step-number { display: grid; width: 29px; height: 29px; flex: none; place-items: center; border: 1px solid #a62b45; border-radius: 50%; color: #fff; background: #551427; font-size: .78rem; font-weight: 850 }
+.step-heading h3 { margin: 0; font-size: 1rem }.step-heading p { margin: 3px 0 0; color: var(--muted); font-size: .8rem }
+.upload-picker { position: relative; display: grid; min-height: 142px; place-content: center; justify-items: center; gap: 5px; overflow: hidden; border: 1px dashed #8e3b50; border-radius: 13px; color: white; background: linear-gradient(145deg,#28131b,#151014); text-align: center; cursor: pointer }
+.upload-picker:hover { border-color: var(--red); background: linear-gradient(145deg,#35131e,#181014) }.upload-picker strong { font-size: .96rem }.upload-picker small { color: var(--muted); font-size: .76rem }
+.picker-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; color: white; background: var(--red); font-size: 1.35rem; font-weight: 600 }
+.upload-picker input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.optional-links { padding: 10px 12px; border: 1px solid #34252a; border-radius: 10px; background: #0c090b }
+.optional-links summary { color: #dfc480; font-size: .82rem; font-weight: 700; cursor: pointer }
+.optional-links[open] summary { margin-bottom: 12px }.optional-links .field { margin-bottom: 4px }
+.publish-step { border-color: #57303a; background: linear-gradient(140deg,#1b1015,#100d10) }
 .consent-check { display: flex; align-items: flex-start; gap: 9px; color: #d8cdd0; font-size: .83rem }.consent-check input { margin-top: 4px; accent-color: var(--red) }
 .form-actions { justify-content: flex-start; margin-top: 16px }.cancel-edit,.text-button { border: 0; color: var(--gold); background: transparent }
 .filters { flex-wrap: wrap; justify-content: flex-start; margin: 14px 0 }.search-field { flex: 1; min-width: 180px }

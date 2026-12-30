@@ -64,6 +64,9 @@
     const inner = section === 'inner_circle';
     $('#section-kicker').textContent = `${SECTION_LABELS[section].toUpperCase()} UPLOAD`;
     $('#editor-title').textContent = photos ? 'Add photos' : 'Add a video';
+    $('#media-instruction').textContent = photos
+      ? 'Select one or more photos. They upload directly to KINK.'
+      : 'Choose a video file. It uploads directly to KINK.';
     $('#video-fields').hidden = photos;
     $('#thumbnail-fields').hidden = photos;
     $('#photo-url-field').hidden = !photos;

@@ -74,41 +74,31 @@
           <form id="content-form">
             <input type="hidden" id="content-id">
             <input type="hidden" id="content-section" value="home">
-            <div class="field"><label for="content-title">Title</label><input id="content-title" maxlength="140"
-                required placeholder="Give this post a title"></div>
-            <div class="field"><label for="content-description">Description</label><textarea id="content-description"
-                maxlength="4000" rows="3" placeholder="Add a short description"></textarea></div>
-            <div class="field-row video-fields" id="video-fields">
-              <div class="field"><label for="video-url">Video URL</label><input id="video-url" type="url"
-                  placeholder="Cloudinary or Doodstream HTTPS link"></div>
-              <div class="field"><label for="video-file">Or upload video to Cloudinary</label><input id="video-file"
-                  type="file" accept="video/*"><small class="hint">Uploads go straight to Cloudinary; files are not
-                  stored in this project.</small></div>
-            </div>
-            <div class="field-row video-fields" id="thumbnail-fields">
-              <div class="field"><label for="thumbnail-url">Thumbnail URL</label><input id="thumbnail-url" type="url"
-                  placeholder="https://…"></div>
-              <div class="field"><label for="thumbnail-file">Or upload a thumbnail</label><input id="thumbnail-file"
-                  type="file" accept="image/*"></div>
-            </div>
-            <div class="field photo-fields" id="photo-url-field" hidden><label for="photo-urls">Photo URLs <span
-                  class="optional">one per line</span></label><textarea id="photo-urls" rows="4"
-                placeholder="https://…"></textarea></div>
-            <div class="field photo-fields" id="photo-file-field" hidden><label for="photo-files">Or upload photos to
-                Cloudinary</label><input id="photo-files" type="file" accept="image/*" multiple><small
-                class="hint">Select multiple photos. They upload directly to Cloudinary.</small></div>
-            <div class="field-row">
-              <div class="field"><label for="content-category">Category</label><input id="content-category"
-                  maxlength="100" required placeholder="e.g. New release"></div>
-              <div class="field"><label for="content-tags">Tags <span class="optional">comma
-                    separated</span></label><input id="content-tags" placeholder="creator, exclusive, new"></div>
-            </div>
-            <div class="field access-field" id="access-field" hidden><label for="access-level">Access
+            <section class="upload-step" aria-labelledby="media-step-title">
+              <div class="step-heading"><span class="step-number">1</span><div><h3 id="media-step-title">Choose your media</h3><p id="media-instruction">Choose a video file to upload it to KINK.</p></div></div>
+              <div class="field video-fields" id="video-fields"><label class="upload-picker" for="video-file"><span class="picker-icon" aria-hidden="true">↑</span><strong>Choose a video</strong><small>MP4, MOV or WebM · up to 100 MB</small><input id="video-file" type="file" accept="video/*"></label></div>
+              <div class="field photo-fields" id="photo-file-field" hidden><label class="upload-picker" for="photo-files"><span class="picker-icon" aria-hidden="true">↑</span><strong>Choose photos</strong><small>Select one or more images</small><input id="photo-files" type="file" accept="image/*" multiple></label></div>
+              <details class="optional-links"><summary>Paste a hosted link instead</summary>
+                <div class="field video-fields"><label for="video-url">Video link</label><input id="video-url" type="url" placeholder="https://"></div>
+                <div class="field photo-fields" id="photo-url-field" hidden><label for="photo-urls">Photo links <span class="optional">one per line</span></label><textarea id="photo-urls" rows="3" placeholder="Paste one photo link per line"></textarea></div>
+              </details>
+              <details class="optional-links video-fields" id="thumbnail-fields"><summary>Add a thumbnail (optional)</summary>
+                <div class="field-row"><div class="field"><label for="thumbnail-url">Thumbnail link</label><input id="thumbnail-url" type="url" placeholder="https://"></div><div class="field"><label for="thumbnail-file">Or choose an image</label><input id="thumbnail-file" type="file" accept="image/*"></div></div>
+              </details>
+            </section>
+            <section class="upload-step" aria-labelledby="details-step-title">
+              <div class="step-heading"><span class="step-number">2</span><div><h3 id="details-step-title">Add the details</h3><p>Add a title and category so people can find your post.</p></div></div>
+              <div class="field"><label for="content-title">Title</label><input id="content-title" maxlength="140" required placeholder="Give this post a title"></div>
+              <div class="field"><label for="content-description">Description <span class="optional">optional</span></label><textarea id="content-description" maxlength="4000" rows="3" placeholder="Add a short description"></textarea></div>
+              <div class="field-row"><div class="field"><label for="content-category">Category</label><input id="content-category" maxlength="100" required placeholder="e.g. New release"></div><div class="field"><label for="content-tags">Tags <span class="optional">optional, comma separated</span></label><input id="content-tags" placeholder="creator, exclusive, new"></div></div>
+            </section>            <div class="field access-field" id="access-field" hidden><label for="access-level">Access
                 level</label><select id="access-level" disabled>
                 <option value="monthly_subscription">KINK Monthly subscription</option>
               </select><small class="hint">The KINK API withholds this URL unless the signed-in account has an active
                 membership. A public media-host URL can still be shared outside KINK; use private or access-controlled
                 hosting for stronger protection.</small></div>
+            <section class="upload-step publish-step" aria-labelledby="publish-step-title">
+              <div class="step-heading"><span class="step-number">3</span><div><h3 id="publish-step-title">Review and publish</h3><p>Confirm rights, then save a draft or publish now.</p></div></div>
             <label class="consent-check"><input id="rights-confirmed" type="checkbox" required><span>I confirm this
                 content features adults who consented to its publication, and I have the rights to distribute
                 it.</span></label>
@@ -116,6 +106,7 @@
             <div class="form-actions"><button class="button secondary" type="button" data-save-status="draft">Save
                 draft</button><button class="button primary" type="submit" data-save-status="published">Publish</button>
             </div>
+            </section>
             <button class="text-button cancel-edit" id="cancel-edit" type="button" hidden>Cancel edit</button>
           </form>
         </section>
